@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Secure Checkout — Lavanya Creation | Urban Store Legal Billing</title>
+  <meta name="description" content="Complete your handcrafted jewellery order from Lavanya Creation (Owned &amp; Operated by Urban Store) with FREE Pan-India shipping via UPI QR or Cash on Delivery (COD)." />
+  <meta name="robots" content="noindex, follow" />
+  <link rel="canonical" href="https://lavanyacreations.in/checkout.html" />
+  <link rel="icon" type="image/webp" sizes="192x192" href="images/favicon.webp" />
+  <link rel="icon" type="image/png" sizes="32x32" href="images/favicon-32.png" />
+
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="en_IN" />
+  <meta property="og:site_name" content="Lavanya Creation" />
+  <meta property="og:url" content="https://lavanyacreations.in/checkout.html" />
+  <meta property="og:title" content="Secure Checkout — Lavanya Creation | Urban Store" />
+  <meta property="og:description" content="Pay seamlessly via UPI QR or Cash on Delivery (COD). Official legal billing by Urban Store." />
+  <meta property="og:image" content="https://lavanyacreations.in/images/og-cover.jpg" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    "name": "Lavanya Creation",
+    "legalName": "Urban Store",
+    "url": "https://lavanyacreations.in",
+    "logo": "https://lavanyacreations.in/images/logo.png",
+    "email": "thelavanyacreation@gmail.com",
+    "sameAs": ["https://instagram.com/official_lavanya_creation"]
+  }
+  </script>
+</head>
+<body class="checkout-page-body">
+
+  <!-- Shared Header Mount -->
+  <div id="sharedHeaderMount"></div>
+
+  <main class="checkout-main">
+    <div class="container">
+
+      <!-- Breadcrumbs -->
+      <nav class="checkout-breadcrumbs" aria-label="Breadcrumb">
+        <a href="index.html">Home</a>
+        <span>/</span>
+        <a href="cart.html">Shopping Bag</a>
+        <span>/</span>
+        <span class="current">Secure Checkout</span>
+      </nav>
+
+      <!-- Empty Cart State -->
+      <div class="checkout-empty-state" id="checkoutEmptyState" style="display:none;">
+        <div class="empty-icon-wrap">🛍️</div>
+        <h2>Your Shopping Bag is Empty</h2>
+        <p>You haven't added any jewellery or hair couture pieces yet.</p>
+        <a href="collections.html" class="btn btn-plum">Explore Curated Collections</a>
+      </div>
+
+      <!-- Checkout Content Grid -->
+      <div class="checkout-grid" id="checkoutGrid">
+
+        <!-- Left Column: Shipping & Payment -->
+        <section class="checkout-form-column" aria-labelledby="shippingHeading">
+          <form id="checkoutForm" novalidate>
+
+            <!-- Step 1: Customer Contact -->
+            <div class="checkout-card">
+              <div class="checkout-card-header">
+                <span class="step-badge">1</span>
+                <div>
+                  <h2 id="contactHeading" class="checkout-card-title">Customer Contact</h2>
+                  <p class="checkout-card-sub">Order updates &amp; live courier tracking will be shared here.</p>
+                </div>
+              </div>
+
+              <div class="form-grid">
+                <div class="form-group full">
+                  <label for="custFullName">Full Name <span class="required">*</span></label>
+                  <input type="text" id="custFullName" name="fullName" placeholder="e.g. Priyadarshini Mukherjee" required autocomplete="name" />
+                  <span class="form-error" id="err-fullName"></span>
+                </div>
+
+                <div class="form-group half">
+                  <label for="custPhone">10-Digit Mobile / WhatsApp Number <span class="required">*</span></label>
+                  <div class="phone-input-wrap">
+                    <span class="country-prefix">+91</span>
+                    <input type="tel" id="custPhone" name="phone" placeholder="9876543210" maxlength="10" required autocomplete="tel" />
+                  </div>
+                  <span class="form-error" id="err-phone"></span>
+                </div>
+
+                <div class="form-group half">
+                  <label for="custEmail">Email Address <span class="required">*</span></label>
+                  <input type="email" id="custEmail" name="email" placeholder="priya@example.com" required autocomplete="email" />
+                  <span class="form-error" id="err-email"></span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Step 2: Validated Indian Shipping Address -->
+            <div class="checkout-card">
+              <div class="checkout-card-header">
+                <span class="step-badge">2</span>
+                <div>
+                  <h2 id="shippingHeading" class="checkout-card-title">Shipping Address (India)</h2>
+                  <p class="checkout-card-sub">Shipping: FREE (₹0) across all 28 States &amp; 8 Union Territories.</p>
+                </div>
+              </div>
+
+              <div class="form-grid">
+                <div class="form-group full">
+                  <label for="custAddress">Street Address / House &amp; Flat No. <span class="required">*</span></label>
+                  <input type="text" id="custAddress" name="address" placeholder="e.g. Flat 4B, Shanti Niketan Apts, 24 Lake Road" required autocomplete="street-address" />
+                  <span class="form-error" id="err-address"></span>
+                </div>
+
+                <div class="form-group half">
+                  <label for="custLandmark">Landmark (Optional)</label>
+                  <input type="text" id="custLandmark" name="landmark" placeholder="e.g. Near Lake Mall / Metro Gate 2" />
+                </div>
+
+                <div class="form-group half">
+                  <label for="custPincode">6-Digit Pincode <span class="required">*</span></label>
+                  <input type="text" id="custPincode" name="pincode" placeholder="e.g. 700029" maxlength="6" required autocomplete="postal-code" />
+                  <span class="form-error" id="err-pincode"></span>
+                </div>
+
+                <div class="form-group half">
+                  <label for="custCity">City / District <span class="required">*</span></label>
+                  <input type="text" id="custCity" name="city" placeholder="e.g. Kolkata" required autocomplete="address-level2" />
+                  <span class="form-error" id="err-city"></span>
+                </div>
+
+                <div class="form-group half">
+                  <label for="custState">Indian State / Union Territory <span class="required">*</span></label>
+                  <select id="custState" name="state" required autocomplete="address-level1">
+                    <option value="">Select State / UT</option>
+                    <optgroup label="States (28)">
+                      <option value="Andhra Pradesh">Andhra Pradesh</option>
+                      <option value="Arunachal Pradesh">Arunachal Pradesh</option>
+                      <option value="Assam">Assam</option>
+                      <option value="Bihar">Bihar</option>
+                      <option value="Chhattisgarh">Chhattisgarh</option>
+                      <option value="Goa">Goa</option>
+                      <option value="Gujarat">Gujarat</option>
+                      <option value="Haryana">Haryana</option>
+                      <option value="Himachal Pradesh">Himachal Pradesh</option>
+                      <option value="Jharkhand">Jharkhand</option>
+                      <option value="Karnataka">Karnataka</option>
+                      <option value="Kerala">Kerala</option>
+                      <option value="Madhya Pradesh">Madhya Pradesh</option>
+                      <option value="Maharashtra">Maharashtra</option>
+                      <option value="Manipur">Manipur</option>
+                      <option value="Meghalaya">Meghalaya</option>
+                      <option value="Mizoram">Mizoram</option>
+                      <option value="Nagaland">Nagaland</option>
+                      <option value="Odisha">Odisha</option>
+                      <option value="Punjab">Punjab</option>
+                      <option value="Rajasthan">Rajasthan</option>
+                      <option value="Sikkim">Sikkim</option>
+                      <option value="Tamil Nadu">Tamil Nadu</option>
+                      <option value="Telangana">Telangana</option>
+                      <option value="Tripura">Tripura</option>
+                      <option value="Uttar Pradesh">Uttar Pradesh</option>
+                      <option value="Uttarakhand">Uttarakhand</option>
+                      <option value="West Bengal" selected>West Bengal</option>
+                    </optgroup>
+                    <optgroup label="Union Territories (8)">
+                      <option value="Andaman and Nicobar Islands">Andaman and Nicobar Islands</option>
+                      <option value="Chandigarh">Chandigarh</option>
+                      <option value="Dadra and Nagar Haveli and Daman and Diu">Dadra and Nagar Haveli and Daman and Diu</option>
+                      <option value="Delhi">Delhi (NCT)</option>
+                      <option value="Jammu and Kashmir">Jammu and Kashmir</option>
+                      <option value="Ladakh">Ladakh</option>
+                      <option value="Lakshadweep">Lakshadweep</option>
+                      <option value="Puducherry">Puducherry</option>
+                    </optgroup>
+                  </select>
+                  <span class="form-error" id="err-state"></span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Step 3: Payment Method (Option A: Instant UPI QR/App + Razorpay Link | Option B: COD) -->
+            <div class="checkout-card">
+              <div class="checkout-card-header">
+                <span class="step-badge">3</span>
+                <div>
+                  <h2 id="paymentHeading" class="checkout-card-title">Payment Method</h2>
+                  <p class="checkout-card-sub">Select Instant UPI or Cash on Delivery (COD).</p>
+                </div>
+              </div>
+
+              <div class="payment-methods-stack" role="radiogroup" aria-labelledby="paymentHeading">
+
+                <!-- Option A: Pay via UPI (Instant QR / UPI App) -->
+                <label class="pay-method-option active" id="optionUpiLabel">
+                  <input type="radio" name="paymentMethod" value="upi" id="payUpiRadio" checked />
+                  <div class="pay-method-content">
+                    <div class="pay-method-top">
+                      <div class="pay-method-title">
+                        <strong>Option A — Pay via UPI (Instant QR / UPI App)</strong>
+                        <span class="badge-recommend">Instant</span>
+                      </div>
+                      <div class="pay-method-icons">
+                        <span class="pay-tag-chip">GPay</span>
+                        <span class="pay-tag-chip">PhonePe</span>
+                        <span class="pay-tag-chip">Paytm</span>
+                      </div>
+                    </div>
+                    <p class="pay-method-desc">
+                      Scan dynamic UPI QR for exact order total payable to Urban Store (Zero fees), tap Open UPI App, or enter optional UTR below.
+                    </p>
+                  </div>
+                </label>
+
+                <!-- Dynamic UPI Panel (Visible when Option A selected) -->
+                <div class="upi-dynamic-panel" id="upiDynamicPanel">
+                  <div class="upi-panel-inner">
+                    <div class="upi-qr-column">
+                      <div class="upi-qr-wrapper">
+                        <img id="upiDynamicQrImg" src="" alt="Scan dynamic UPI QR code payable to Urban Store" width="190" height="190" />
+                        <div class="upi-qr-center-logo">
+                          <img src="images/logo-sm.webp" alt="Lavanya Creation" width="28" height="28" />
+                        </div>
+                      </div>
+                      <span class="upi-scan-caption">Payee: <strong>Urban Store</strong></span>
+                    </div>
+
+                    <div class="upi-info-column">
+                      <div class="upi-amount-callout">
+                        <span>Exact Amount Payable:</span>
+                        <strong id="upiPayableAmountDisplay">₹0</strong>
+                      </div>
+
+                      <div class="upi-id-box">
+                        <span class="upi-id-text" id="upiIdText">8910297699@slc</span>
+                        <button type="button" class="btn btn-outline-plum btn-sm" id="copyUpiIdBtn">
+                          Copy UPI ID
+                        </button>
+                      </div>
+
+                      <div class="upi-app-links" style="display:flex; flex-wrap:wrap; gap:8px;">
+                        <a href="#" class="btn btn-rosegold btn-sm" id="openUpiAppBtn">
+                          ⚡ Open UPI App
+                        </a>
+                        <a href="#" class="razorpay-link-cta" id="payViaRazorpayLinkBtn" style="display:none; margin-top:0;" target="_blank" rel="noopener noreferrer">
+                          💳 Pay via Razorpay Link
+                        </a>
+                      </div>
+
+                      <div class="form-group utr-group" style="margin-top:10px;">
+                        <label for="utrNumberInput">UTR / Transaction Reference ID (Optional)</label>
+                        <input type="text" id="utrNumberInput" placeholder="e.g. 12-digit UPI Ref / UTR number" maxlength="28" />
+                        <small class="help-text">Helps our Kolkata studio confirm &amp; dispatch your order immediately.</small>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Option B: Cash on Delivery (COD) -->
+                <label class="pay-method-option" id="optionCodLabel">
+                  <input type="radio" name="paymentMethod" value="cod" id="payCodRadio" />
+                  <div class="pay-method-content">
+                    <div class="pay-method-top">
+                      <div class="pay-method-title">
+                        <strong>Option B — Cash on Delivery (COD)</strong>
+                        <span class="badge-cod">Pay at Doorstep</span>
+                      </div>
+                    </div>
+                    <p class="pay-method-desc">
+                      Pay in cash directly to the delivery executive when your sealed package arrives. Shipping: FREE (₹0).
+                    </p>
+                  </div>
+                </label>
+
+              </div>
+
+              <!-- Mandatory Billing Disclosure Box -->
+              <div class="billing-disclosure-box" role="note" aria-label="Official Billing Disclosure">
+                <span style="font-size:18px; line-height:1;">🏛️</span>
+                <div>
+                  <strong>Billing Notice:</strong> Payments and GST invoices for Lavanya Creation are officially processed under our registered legal entity, <strong>Urban Store</strong>.
+                </div>
+              </div>
+
+            </div>
+
+            <!-- Submit CTA -->
+            <div class="checkout-submit-box">
+              <button type="submit" class="btn btn-plum btn-block checkout-submit-btn" id="placeOrderBtn">
+                Place Order • <span id="btnPayAmount">₹0</span>
+              </button>
+              <p class="checkout-terms-note">
+                By placing this order, you agree to our
+                <a href="terms-of-service.html">Terms of Service</a> and
+                <a href="refund-policy.html">72-Hour Return &amp; Exchange Policy</a>.
+              </p>
+            </div>
+
+          </form>
+        </section>
+
+        <!-- Right Column: Live Order Summary -->
+        <aside class="checkout-summary-column" aria-label="Order Summary">
+          <div class="order-summary-card">
+            <h2 class="summary-card-title">
+              Order Summary (<span id="summaryItemCount">0</span>)
+            </h2>
+
+            <div class="summary-items-list" id="summaryItemsList"></div>
+
+            <!-- Gift Note Preview if added from Cart -->
+            <div id="checkoutGiftNoteBox" style="display:none; background:var(--rosegold-pale); border:1px solid var(--border-rose); border-radius:10px; padding:10px 12px; margin-bottom:14px; font-size:12.5px;">
+              <strong style="color:var(--plum-deep); display:block; margin-bottom:2px;">💌 Handwritten Gift Message:</strong>
+              <span id="checkoutGiftNoteText" style="font-style:italic; color:var(--ink-secondary);"></span>
+            </div>
+
+            <!-- Coupon Code Box -->
+            <div class="coupon-section">
+              <div class="coupon-input-row">
+                <input type="text" id="couponCodeInput" placeholder="Promo code (e.g. WELCOME10)" autocomplete="off" />
+                <button type="button" class="btn btn-plum btn-sm" id="applyCouponBtn">Apply</button>
+              </div>
+              <div class="coupon-hint-text">🎉 Use <strong>WELCOME10</strong> for 10% OFF!</div>
+
+              <div class="applied-coupon-pill" id="appliedCouponPill" style="display:none;">
+                <div class="coupon-pill-left">
+                  <span class="coupon-tag-icon">🏷️</span>
+                  <div>
+                    <strong id="appliedCouponCodeDisplay">WELCOME10</strong>
+                    <span id="appliedCouponDescDisplay">10% Off Applied</span>
+                  </div>
+                </div>
+                <button type="button" class="coupon-remove-btn" id="removeCouponBtn" title="Remove coupon">×</button>
+              </div>
+            </div>
+
+            <!-- Price Breakdown -->
+            <div class="summary-totals">
+              <div class="summary-row">
+                <span>Bag Subtotal</span>
+                <span id="summarySubtotalVal">₹0</span>
+              </div>
+
+              <div class="summary-row" id="summaryMrpSavingsRow" style="display:none; color:#147a55;">
+                <span>MRP Retail Savings</span>
+                <span id="summaryMrpSavingsVal">−₹0</span>
+              </div>
+
+              <div class="summary-row" id="summaryBundleRow" style="display:none; color:#147a55;">
+                <span>3-Item Gift Box Discount (10%)</span>
+                <strong id="summaryBundleVal">−₹0</strong>
+              </div>
+
+              <div class="summary-row" id="summaryDiscountRow" style="display:none; color:#147a55;">
+                <span>Coupon Discount (<span id="discountCodeName"></span>)</span>
+                <strong id="summaryDiscountVal">−₹0</strong>
+              </div>
+
+              <div class="summary-row" id="summaryGiftWrapRow" style="display:none;">
+                <span>Luxury Gift Wrap</span>
+                <strong id="summaryGiftWrapVal">+₹49</strong>
+              </div>
+
+              <div class="summary-row">
+                <span><strong>Shipping:</strong></span>
+                <strong style="color:#147a55;">FREE (₹0)</strong>
+              </div>
+
+              <div class="summary-row total-row">
+                <span>Grand Total</span>
+                <strong id="summaryGrandTotalVal">₹0</strong>
+              </div>
+            </div>
+
+            <div class="summary-trust-stack">
+              <div class="trust-badge-row">
+                <span class="tb-icon">🏛️</span>
+                <div>
+                  <strong>Sold &amp; Billed by Urban Store</strong>
+                  <span>Authorized legal &amp; GST entity for Lavanya Creation</span>
+                </div>
+              </div>
+              <div class="trust-badge-row">
+                <span class="tb-icon">🚚</span>
+                <div>
+                  <strong>Free Pan-India Delivery</strong>
+                  <span>Dispatched within 24–48 hrs from Kolkata</span>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </aside>
+
+      </div>
+    </div>
+  </main>
+
+  <div id="sharedFooterMount"></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/products.js"></script>
+  <script src="js/store.js"></script>
+  <script src="checkout.js"></script>
+</body>
+</html>

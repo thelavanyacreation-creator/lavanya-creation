@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Track Your Order — Lavanya Creation | Delhivery, Shiprocket, India Post &amp; DTDC</title>
+  <meta name="description" content="Track your Lavanya Creation order status by Order ID or courier AWB number across Delhivery, Shiprocket, India Post &amp; DTDC." />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://lavanyacreations.in/track-order.html" />
+  <link rel="icon" type="image/webp" sizes="192x192" href="images/favicon.webp" />
+  <link rel="icon" type="image/png" sizes="32x32" href="images/favicon-32.png" />
+
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="en_IN" />
+  <meta property="og:site_name" content="Lavanya Creation" />
+  <meta property="og:url" content="https://lavanyacreations.in/track-order.html" />
+  <meta property="og:title" content="Track Your Order — Lavanya Creation | Urban Store" />
+  <meta property="og:description" content="Check your Lavanya Creation Order ID status or track Pan-India AWB parcels across Delhivery, Shiprocket, India Post &amp; DTDC." />
+  <meta property="og:image" content="https://lavanyacreations.in/images/og-cover.jpg" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    "name": "Lavanya Creation",
+    "legalName": "Urban Store",
+    "url": "https://lavanyacreations.in",
+    "logo": "https://lavanyacreations.in/images/logo.png",
+    "email": "thelavanyacreation@gmail.com",
+    "sameAs": ["https://instagram.com/official_lavanya_creation"]
+  }
+  </script>
+</head>
+<body>
+
+  <div id="sharedHeaderMount"></div>
+
+  <main>
+    <section class="page-hero" style="padding:46px 0 38px;">
+      <div class="container">
+        <span class="page-kicker">Pan-India Parcel Tracking</span>
+        <h1 class="page-title" style="margin-bottom:8px;">Track Your Order</h1>
+        <p class="page-subtitle">
+          Check your recent Lavanya Creation order summary on this device or track any dispatched courier AWB across Delhivery, Shiprocket, India Post &amp; DTDC.
+        </p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container" style="display:flex; flex-direction:column; gap:28px;">
+
+        <!-- Panel 1: Lookup by Order ID -->
+        <div class="track-card" style="width:100%;">
+          <span class="section-kicker" style="margin-bottom:4px;">Option 1 • Store Order Lookup</span>
+          <h2 style="font-family:var(--font-serif); font-size:24px; color:var(--plum-deep); margin:0 0 14px;">Find by Lavanya Order ID</h2>
+
+          <form id="trackOrderForm" style="display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end;">
+            <div class="form-group" style="flex:1; min-width:220px;">
+              <label for="trackOrderIdInput">Order ID <span class="required">*</span></label>
+              <input type="text" id="trackOrderIdInput" placeholder="e.g. LC-2026-5923" required />
+            </div>
+            <button type="submit" class="btn btn-plum" style="height:42px;">Check Order Status →</button>
+            <button type="button" class="btn btn-whatsapp" id="askTrackWhatsAppBtn" style="height:42px;">
+              💬 Ask Status on WhatsApp
+            </button>
+          </form>
+
+          <!-- Result Box -->
+          <div id="trackResultBox" style="display:none; margin-top:24px; padding-top:20px; border-top:1px solid var(--border);">
+            <div style="display:flex; flex-wrap:wrap; justify-content:space-between; gap:10px; align-items:center;">
+              <div>
+                <h3 style="font-family:var(--font-serif); font-size:24px; color:var(--plum-deep); margin:0;" id="trackResultTitle">Order #LC-2026-XXXX</h3>
+                <span style="font-size:12px; color:var(--ink-muted);" id="trackOrderDateLabel"></span>
+              </div>
+              <span class="free-ship-micro" id="trackStatusPill" style="font-size:12px; padding:5px 12px;">In Preparation</span>
+            </div>
+
+            <div class="track-steps">
+              <div class="track-step done">
+                <div class="track-step-dot">✓</div>
+                <span class="track-step-label">Order Placed</span>
+              </div>
+              <div class="track-step current">
+                <div class="track-step-dot">2</div>
+                <span class="track-step-label">Kolkata Quality Pack</span>
+              </div>
+              <div class="track-step">
+                <div class="track-step-dot">3</div>
+                <span class="track-step-label">In Transit (Courier)</span>
+              </div>
+              <div class="track-step">
+                <div class="track-step-dot">4</div>
+                <span class="track-step-label">Delivered</span>
+              </div>
+            </div>
+
+            <div id="trackResultDesc" style="font-size:13.5px; color:var(--ink-secondary); line-height:1.65; background:var(--ivory-warm); padding:16px; border-radius:12px;"></div>
+
+            <div style="display:flex; flex-wrap:wrap; gap:10px; margin-top:14px;">
+              <a href="order-confirmed.html" id="trackViewReceiptLink" class="btn btn-outline-plum btn-sm" style="display:none;">
+                🖨️ View Full Printable Invoice
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Panel 2: Courier AWB Tracking Links -->
+        <div class="track-card" style="width:100%;">
+          <span class="section-kicker" style="margin-bottom:4px;">Option 2 • Live Courier Tracking</span>
+          <h2 style="font-family:var(--font-serif); font-size:24px; color:var(--plum-deep); margin:0 0 8px;">Track Dispatched AWB / Waybill</h2>
+          <p style="font-size:13.5px; color:var(--ink-secondary); margin:0 0 16px;">
+            Received an AWB number from our Kolkata dispatch team? Enter it below to launch the courier portal directly.
+          </p>
+
+          <div class="form-group" style="max-width:420px;">
+            <label for="awbInput">Courier AWB Tracking Number</label>
+            <input type="text" id="awbInput" placeholder="e.g. 1425367890123" />
+          </div>
+
+          <div class="courier-links-grid">
+            <a href="https://www.delhivery.com/tracking" id="trackDelhiveryBtn" target="_blank" rel="noopener noreferrer" class="courier-portal-card">
+              <strong>Delhivery</strong>
+              <span>Track Waybill →</span>
+            </a>
+            <a href="https://www.shiprocket.in/shipment-tracking/" id="trackShiprocketBtn" target="_blank" rel="noopener noreferrer" class="courier-portal-card">
+              <strong>Shiprocket</strong>
+              <span>Track AWB →</span>
+            </a>
+            <a href="https://www.indiapost.gov.in/_layouts/15/dop.portal.tracking/trackconsignment.aspx" id="trackIndiaPostBtn" target="_blank" rel="noopener noreferrer" class="courier-portal-card">
+              <strong>India Post</strong>
+              <span>Speed Post →</span>
+            </a>
+            <a href="https://www.dtdc.in/tracking.asp" id="trackDtdcBtn" target="_blank" rel="noopener noreferrer" class="courier-portal-card">
+              <strong>DTDC</strong>
+              <span>Consignment →</span>
+            </a>
+          </div>
+        </div>
+
+      </div>
+    </section>
+  </main>
+
+  <div id="sharedFooterMount"></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/products.js"></script>
+  <script src="js/store.js"></script>
+  <script>
+    (function () {
+      const cfg = window.STORE_CONFIG || {};
+      const S = window.LavanyaStore;
+      const form = document.getElementById("trackOrderForm");
+      const inputId = document.getElementById("trackOrderIdInput");
+      const resultBox = document.getElementById("trackResultBox");
+      const receiptLink = document.getElementById("trackViewReceiptLink");
+      const awbInput = document.getElementById("awbInput");
+
+      function renderLookupResult(orderIdRaw) {
+        const cleanId = orderIdRaw.trim().toUpperCase().replace(/^#/, "");
+        const matched = S ? S.findOrderById(cleanId) : null;
+
+        resultBox.style.display = "block";
+        document.getElementById("trackResultTitle").textContent = `Order #${cleanId}`;
+
+        if (matched) {
+          document.getElementById("trackStatusPill").textContent = matched.status || "Order Confirmed";
+          document.getElementById("trackOrderDateLabel").textContent = matched.formattedDate ? `Placed on ${matched.formattedDate}` : "";
+          const c = matched.customer || {};
+          document.getElementById("trackResultDesc").innerHTML =
+            `<strong>Customer:</strong> ${S.escapeHtml(c.name || "")} (${S.escapeHtml(c.city || "")}, ${S.escapeHtml(c.state || "")} - ${S.escapeHtml(c.pincode || "")})<br>` +
+            `<strong>Total:</strong> ${S.formatINR(matched.total)} via ${S.escapeHtml(matched.paymentMethodLabel || matched.paymentMethod)} • <strong>Shipping: FREE (₹0)</strong><br>` +
+            `<strong>Billed By:</strong> ${S.escapeHtml(matched.soldBy || cfg.LEGAL_ENTITY || "Urban Store")}<br>` +
+            `Packed &amp; inspected at our Kolkata studio for 24–48 hr dispatch.`;
+          receiptLink.href = `order-confirmed.html?orderId=${encodeURIComponent(matched.orderId)}`;
+          receiptLink.style.display = "inline-flex";
+        } else {
+          document.getElementById("trackStatusPill").textContent = "Dispatched / Processing at Kolkata";
+          document.getElementById("trackOrderDateLabel").textContent = "";
+          document.getElementById("trackResultDesc").textContent =
+            "If you placed your order on another device, enter your courier AWB number below or tap 'Ask Status on WhatsApp' for instant live courier assistance from our Urban Store / Lavanya Creation team.";
+          receiptLink.style.display = "none";
+        }
+      }
+
+      // Auto-load latest local order if present
+      const recents = S ? S.getRecentOrders() : [];
+      if (recents.length > 0 && recents[0].orderId) {
+        inputId.value = recents[0].orderId;
+        renderLookupResult(recents[0].orderId);
+      }
+
+      form?.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const entered = inputId.value.trim();
+        if (entered.length < 4) {
+          S.showToast("Please enter a valid Order ID (e.g. LC-2026-1234).");
+          return;
+        }
+        renderLookupResult(entered);
+      });
+
+      // Dynamic Courier links with AWB where supported
+      awbInput?.addEventListener("input", () => {
+        const awb = encodeURIComponent(awbInput.value.trim());
+        document.getElementById("trackDelhiveryBtn").href = awb
+          ? `https://www.delhivery.com/track-v2/package/${awb}`
+          : "https://www.delhivery.com/tracking";
+      });
+
+      // 1-Click Ask Status on WhatsApp
+      document.getElementById("askTrackWhatsAppBtn")?.addEventListener("click", () => {
+        const oid = inputId.value.trim() || "my recent order";
+        const awb = awbInput?.value.trim();
+        const msg = encodeURIComponent(
+          `Hello Lavanya Creation (Urban Store)! Could you please share the live dispatch & tracking update for ${oid}${awb ? ` (AWB: ${awb})` : ""}?`
+        );
+        const rawNum = String(cfg.WHATSAPP_NUMBER || "").replace(/[^\d]/g, "");
+        const hasValidNum = rawNum.length >= 10 && !String(cfg.WHATSAPP_NUMBER).includes("X");
+        window.open(hasValidNum ? `https://wa.me/${rawNum}?text=${msg}` : `https://wa.me/?text=${msg}`, "_blank", "noopener,noreferrer");
+      });
+    })();
+  </script>
+</body>
+</html>

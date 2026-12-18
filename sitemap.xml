@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset
+  xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+  xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"
+>
+  <url>
+    <loc>https://lavanyacreations.in/</loc>
+    <lastmod>2026-12-04</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
+    <image:image>
+      <image:loc>https://lavanyacreations.in/images/og-cover.jpg</image:loc>
+      <image:title>Lavanya Creation — Where Art Meets Elegance</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://lavanyacreations.in/images/model-brand-face.webp</image:loc>
+      <image:title>Lavanya — The Official Face of Lavanya Creation</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://lavanyacreations.in/images/panda-combo-studio.webp</image:loc>
+      <image:title>Cute Twin-Panda Charm Bracelet and Pendant Combo</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://lavanyacreations.in/images/love-pendant-studio.webp</image:loc>
+      <image:title>Premium Silver Finish Love Script Pendant Necklace</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://lavanyacreations.in/images/bow-combo-studio.webp</image:loc>
+      <image:title>Elegant 3-in-1 Bow Luxury Girls Combo Box</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://lavanyacreations.in/images/mystery-box-studio.webp</image:loc>
+      <image:title>Lavanya Sparkle Surprise Mystery Box</image:title>
+    </image:image>
+  </url>
+  <url><loc>https://lavanyacreations.in/collections.html</loc><lastmod>2026-12-04</lastmod><priority>0.9</priority></url>
+  <url><loc>https://lavanyacreations.in/cart.html</loc><lastmod>2026-12-04</lastmod><priority>0.7</priority></url>
+  <url><loc>https://lavanyacreations.in/product.html</loc><lastmod>2026-12-04</lastmod><priority>0.8</priority></url>
+  <url><loc>https://lavanyacreations.in/wishlist.html</loc><lastmod>2026-12-04</lastmod><priority>0.7</priority></url>
+  <url><loc>https://lavanyacreations.in/track-order.html</loc><lastmod>2026-12-04</lastmod><priority>0.7</priority></url>
+  <url><loc>https://lavanyacreations.in/about.html</loc><lastmod>2026-12-04</lastmod><priority>0.8</priority></url>
+  <url><loc>https://lavanyacreations.in/contact.html</loc><lastmod>2026-12-04</lastmod><priority>0.8</priority></url>
+  <url><loc>https://lavanyacreations.in/checkout.html</loc><lastmod>2026-12-04</lastmod><priority>0.6</priority></url>
+  <url><loc>https://lavanyacreations.in/shipping-policy.html</loc><lastmod>2026-12-04</lastmod><priority>0.6</priority></url>
+  <url><loc>https://lavanyacreations.in/refund-policy.html</loc><lastmod>2026-12-04</lastmod><priority>0.6</priority></url>
+  <url><loc>https://lavanyacreations.in/cancellation-policy.html</loc><lastmod>2026-12-04</lastmod><priority>0.6</priority></url>
+  <url><loc>https://lavanyacreations.in/privacy-policy.html</loc><lastmod>2026-12-04</lastmod><priority>0.6</priority></url>
+  <url><loc>https://lavanyacreations.in/terms-of-service.html</loc><lastmod>2026-12-04</lastmod><priority>0.6</priority></url>
+</urlset>

@@ -1,0 +1,17 @@
+# Exclude raw unoptimized source photos so only lightweight /images and deployable site files upload
+/raw-images/
+/Raw Images/
+/Logo/
+/Model(Lavanya Girl)/
+images/model-face-original.png
+images/model-brand-face-opt.jpg
+images/model-brand-face.jpg
+
+# OS, Editor & Temporary Files
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+*.tmp
+.vscode/
+.idea/

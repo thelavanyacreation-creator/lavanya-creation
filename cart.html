@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shopping Bag — Lavanya Creation | Free Pan-India Shipping</title>
+  <meta name="description" content="Review your jewellery &amp; hair couture shopping bag, add luxury gift wrap or a custom gift message, apply promo coupons, and enjoy FREE Pan-India shipping." />
+  <meta name="robots" content="noindex, follow" />
+  <link rel="canonical" href="https://lavanyacreations.in/cart.html" />
+  <link rel="icon" type="image/webp" sizes="192x192" href="images/favicon.webp" />
+  <link rel="icon" type="image/png" sizes="32x32" href="images/favicon-32.png" />
+
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="en_IN" />
+  <meta property="og:site_name" content="Lavanya Creation" />
+  <meta property="og:url" content="https://lavanyacreations.in/cart.html" />
+  <meta property="og:title" content="Shopping Bag — Lavanya Creation | Urban Store" />
+  <meta property="og:description" content="Review your selected jewellery pieces, gift wrap, and apply WELCOME10 for 10% OFF." />
+  <meta property="og:image" content="https://lavanyacreations.in/images/og-cover.jpg" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    "name": "Lavanya Creation",
+    "legalName": "Urban Store",
+    "url": "https://lavanyacreations.in",
+    "logo": "https://lavanyacreations.in/images/logo.png",
+    "email": "thelavanyacreation@gmail.com",
+    "sameAs": ["https://instagram.com/official_lavanya_creation"]
+  }
+  </script>
+</head>
+<body>
+
+  <div id="sharedHeaderMount"></div>
+
+  <main>
+    <section class="page-hero" style="padding:42px 0 34px;">
+      <div class="container">
+        <span class="page-kicker">Your Curated Selection</span>
+        <h1 class="page-title" style="margin-bottom:8px;">Shopping Bag</h1>
+        <p class="page-subtitle">🎉 You unlocked FREE Pan-India Shipping on this order!</p>
+      </div>
+    </section>
+
+    <section class="section" style="padding-top:30px;">
+      <div class="container">
+        <!-- Empty Bag State -->
+        <div class="empty-state" id="cartPageEmpty" style="display:none;">
+          <div style="font-size:48px; margin-bottom:10px;">🛍️</div>
+          <h3>Your Shopping Bag is Empty</h3>
+          <p>Explore our handcrafted pendants, Panda charm combos, Korean bows &amp; floral clips — every piece ships free across India!</p>
+          <a href="collections.html" class="btn btn-plum">Explore Signature Collections →</a>
+        </div>
+
+        <!-- Cart Content Grid -->
+        <div class="cart-page-grid" id="cartPageGrid">
+          <!-- Left: Items + Gift Wrap & Gift Message -->
+          <div>
+            <div class="bundle-promo-alert" id="cartBundleAlert" style="display:none;">
+              🎁 3-Item Gift Box Bundle Discount Detected — 10% Combo Savings Automatically Applied!
+            </div>
+
+            <div class="cart-page-card">
+              <div style="display:flex; justify-content:space-between; align-items:center; padding-bottom:14px; border-bottom:1px solid var(--border); margin-bottom:6px;">
+                <h2 style="font-family:var(--font-serif); font-size:22px; color:var(--plum-deep); margin:0;">
+                  Bag Items (<span id="cartPageCount">0</span>)
+                </h2>
+                <a href="collections.html" style="font-size:13px; font-weight:600; color:var(--rosegold-dark);">+ Continue Shopping</a>
+              </div>
+
+              <div id="cartPageItemsList"></div>
+
+              <!-- Optional Gift Wrap & Gift Note -->
+              <div class="gift-options-box">
+                <label class="gift-wrap-checkbox-label" for="pageGiftWrapCheckbox">
+                  <span style="display:flex; align-items:center; gap:10px;">
+                    <input type="checkbox" id="pageGiftWrapCheckbox" />
+                    <span>🎁 Add Luxury Deep-Plum Velvet Gift Wrap</span>
+                  </span>
+                  <strong id="pageGiftWrapFeeLabel">+₹49</strong>
+                </label>
+
+                <div class="form-group">
+                  <label for="pageGiftMessageInput" style="font-size:12.5px; color:var(--plum-deep); font-weight:600;">
+                    Optional Gift Message (Handwritten on Luxury Keepsake Card)
+                  </label>
+                  <textarea
+                    id="pageGiftMessageInput"
+                    rows="2"
+                    maxlength="240"
+                    placeholder="Write a personal note for your loved one (e.g. Happy Birthday! With love from...)"
+                  ></textarea>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Coupon + Price Breakdown + Proceed to Checkout -->
+          <aside class="order-summary-card" aria-label="Bag Summary">
+            <h2 class="summary-card-title">Bag Summary</h2>
+
+            <!-- Coupon Code Box -->
+            <div class="coupon-section" style="border-top:none; padding-top:0;">
+              <div class="coupon-input-row">
+                <input type="text" id="cartCouponInput" placeholder="Coupon code (WELCOME10)" autocomplete="off" />
+                <button type="button" class="btn btn-plum btn-sm" id="cartApplyCouponBtn">Apply</button>
+              </div>
+              <div class="coupon-hint-text">🎉 Use code <strong>WELCOME10</strong> for 10% OFF your order!</div>
+
+              <div class="applied-coupon-pill" id="cartAppliedCouponPill" style="display:none;">
+                <div class="coupon-pill-left">
+                  <span class="coupon-tag-icon">🏷️</span>
+                  <div>
+                    <strong id="cartCouponCodeDisplay">WELCOME10</strong>
+                    <span id="cartCouponDescDisplay">10% Off First Order</span>
+                  </div>
+                </div>
+                <button type="button" class="coupon-remove-btn" id="cartRemoveCouponBtn" title="Remove coupon">×</button>
+              </div>
+            </div>
+
+            <!-- Totals Breakdown -->
+            <div class="summary-totals">
+              <div class="summary-row">
+                <span>Bag Subtotal</span>
+                <span id="cartPageSubtotal">₹0</span>
+              </div>
+
+              <div class="summary-row" id="cartPageMrpSavingsRow" style="display:none; color:#147a55;">
+                <span>MRP Retail Savings</span>
+                <span id="cartPageMrpSavingsVal">−₹0</span>
+              </div>
+
+              <div class="summary-row" id="cartPageBundleRow" style="display:none; color:#147a55;">
+                <span>3-Item Gift Box Discount (10%)</span>
+                <strong id="cartPageBundleVal">−₹0</strong>
+              </div>
+
+              <div class="summary-row" id="cartPageCouponRow" style="display:none; color:#147a55;">
+                <span>Coupon Discount (<span id="cartPageCouponTag">WELCOME10</span>)</span>
+                <strong id="cartPageCouponVal">−₹0</strong>
+              </div>
+
+              <div class="summary-row" id="cartPageGiftWrapRow" style="display:none;">
+                <span>Luxury Gift Wrap</span>
+                <strong id="cartPageGiftWrapVal">+₹49</strong>
+              </div>
+
+              <div class="summary-row">
+                <span><strong>Shipping:</strong></span>
+                <strong style="color:#147a55;">FREE (₹0)</strong>
+              </div>
+
+              <div class="summary-row total-row">
+                <span>Payable Total</span>
+                <strong id="cartPageGrandTotal">₹0</strong>
+              </div>
+            </div>
+
+            <a href="checkout.html" class="btn btn-plum btn-block" id="cartProceedBtn" style="padding:15px 24px; font-size:15.5px; text-decoration:none;">
+              ⚡ Proceed to Checkout →
+            </a>
+
+            <p style="font-size:11.5px; color:var(--ink-muted); text-align:center; margin:12px 0 0;">
+              100% Secure Checkout • Billed by Urban Store • Instant UPI QR &amp; COD Available
+            </p>
+          </aside>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="sharedFooterMount"></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/products.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/cart-page.js"></script>
+</body>
+</html>

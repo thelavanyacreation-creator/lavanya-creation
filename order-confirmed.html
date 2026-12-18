@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Order Confirmed — Lavanya Creation | Official Receipt (Urban Store)</title>
+  <meta name="description" content="Official printable order confirmation and invoice for Lavanya Creation — Sold &amp; Billed By Urban Store." />
+  <meta name="robots" content="noindex, follow" />
+  <link rel="canonical" href="https://lavanyacreations.in/order-confirmed.html" />
+  <link rel="icon" type="image/webp" sizes="192x192" href="images/favicon.webp" />
+  <link rel="icon" type="image/png" sizes="32x32" href="images/favicon-32.png" />
+
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="en_IN" />
+  <meta property="og:site_name" content="Lavanya Creation" />
+  <meta property="og:url" content="https://lavanyacreations.in/order-confirmed.html" />
+  <meta property="og:title" content="Order Receipt — Lavanya Creation | Urban Store" />
+  <meta property="og:description" content="Printable order receipt &amp; instant WhatsApp confirmation. Sold and billed by Urban Store." />
+  <meta property="og:image" content="https://lavanyacreations.in/images/og-cover.jpg" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    "name": "Lavanya Creation",
+    "legalName": "Urban Store",
+    "url": "https://lavanyacreations.in",
+    "logo": "https://lavanyacreations.in/images/logo.png",
+    "email": "thelavanyacreation@gmail.com",
+    "sameAs": ["https://instagram.com/official_lavanya_creation"]
+  }
+  </script>
+</head>
+<body class="confirmed-page-body">
+
+  <div id="sharedHeaderMount" class="no-print"></div>
+
+  <main class="confirmed-main">
+    <div class="container confirmed-container">
+
+      <!-- Celebration Status Hero (Hidden when printing) -->
+      <div class="confirmed-hero no-print" id="confirmedHero">
+        <div class="confirmed-icon-pulse">
+          <div class="confirmed-icon-core">✓</div>
+        </div>
+        <span class="confirmed-kicker">Order Placed Successfully</span>
+        <h1 class="confirmed-title" id="confirmedTitle">Thank You for Your Order!</h1>
+        <p class="confirmed-sub" id="confirmedSubtitle">
+          Your handcrafted jewellery order is confirmed and queued at our Kolkata studio for complimentary Pan-India dispatch.
+        </p>
+
+        <!-- Primary Action Buttons -->
+        <div class="confirmed-actions-bar">
+          <button type="button" class="btn btn-whatsapp" id="sendWhatsAppBtn">
+            💬 Confirm &amp; Send Order on WhatsApp
+          </button>
+          <button type="button" class="btn btn-plum" id="printReceiptBtn">
+            🖨️ Print / Save PDF Receipt
+          </button>
+          <a href="collections.html" class="btn btn-rosegold">
+            ✨ Continue Shopping
+          </a>
+        </div>
+      </div>
+
+      <!-- Printable Order Receipt Card -->
+      <article class="receipt-card" id="receiptCard" aria-label="Official Order Receipt">
+
+        <!-- Receipt Header with Circular logo.png + Sold & Billed By Urban Store + Optional GSTIN -->
+        <div class="receipt-header">
+          <div class="receipt-brand">
+            <img src="images/logo.png" alt="Lavanya Creation circular logo" class="receipt-logo" width="64" height="64" />
+            <div>
+              <h2 class="receipt-brand-name">Lavanya Creation</h2>
+              <p class="receipt-brand-tagline">Where Art Meets Elegance • Handcrafted Indian Jewellery</p>
+              <p class="receipt-brand-city">Kolkata, West Bengal, India • thelavanyacreation@gmail.com</p>
+              <div>
+                <span class="sold-billed-pill" id="receiptSoldByPill">Sold &amp; Billed By: Urban Store</span>
+                <span class="gstin-pill" id="receiptGstinPill" style="display:none;">GSTIN: </span>
+              </div>
+            </div>
+          </div>
+
+          <div class="receipt-meta-box">
+            <div class="receipt-badge">Official Order Invoice</div>
+            <div class="receipt-order-id" id="receiptOrderId">Order #LC-2026-0000</div>
+            <div class="receipt-order-date" id="receiptOrderDate">Date: 04 Dec 2026</div>
+          </div>
+        </div>
+
+        <div class="receipt-divider"></div>
+
+        <!-- 2-Column Info: Customer & Payment -->
+        <div class="receipt-info-grid">
+          <div class="receipt-info-block">
+            <h3>Billed &amp; Shipped To:</h3>
+            <div class="receipt-info-content">
+              <strong id="receiptCustName">Customer Name</strong>
+              <div id="receiptCustPhone">Phone: +91 9876543210</div>
+              <div id="receiptCustEmail">Email: customer@example.com</div>
+              <div id="receiptCustAddress">Street Address</div>
+              <div id="receiptCustCityState">City, State - Pincode</div>
+            </div>
+          </div>
+
+          <div class="receipt-info-block">
+            <h3>Payment &amp; Fulfillment Status:</h3>
+            <div class="receipt-info-content">
+              <div class="receipt-status-row">
+                <span>Payment Mode:</span>
+                <strong id="receiptPaymentMode">Pay via UPI</strong>
+              </div>
+              <div class="receipt-status-row">
+                <span>Status:</span>
+                <strong id="receiptPaymentStatus" style="color:#147a55;">✓ Confirmed</strong>
+              </div>
+              <div class="receipt-status-row" id="receiptUtrRow" style="display:none;">
+                <span>UTR / Ref ID:</span>
+                <code id="receiptUtrVal">123456789012</code>
+              </div>
+              <div class="receipt-status-row">
+                <span>Shipping Speed:</span>
+                <strong>3–5 Days (Free Pan-India)</strong>
+              </div>
+              <div class="receipt-status-row">
+                <span>Billing Entity:</span>
+                <strong id="receiptBillingEntityVal">Urban Store</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Items Table -->
+        <div class="receipt-items-wrap">
+          <table class="receipt-table" id="receiptTable">
+            <thead>
+              <tr>
+                <th style="width:55%;">Item Description</th>
+                <th style="width:15%; text-align:center;">Qty</th>
+                <th style="width:15%; text-align:right;">Price</th>
+                <th style="width:15%; text-align:right;">Total</th>
+              </tr>
+            </thead>
+            <tbody id="receiptItemsBody"></tbody>
+          </table>
+        </div>
+
+        <!-- Optional Gift Note Block -->
+        <div id="receiptGiftMessageBlock" style="display:none; background:var(--rosegold-pale); border:1px solid var(--border-rose); border-radius:10px; padding:12px 14px; margin-bottom:20px; font-size:13px;">
+          <strong style="color:var(--plum-deep); display:block; margin-bottom:3px;">💌 Personalized Gift Message:</strong>
+          <span id="receiptGiftMessageText" style="font-style:italic; color:var(--ink-secondary);"></span>
+        </div>
+
+        <!-- Totals Calculation -->
+        <div class="receipt-totals-wrap">
+          <div class="receipt-totals-box">
+            <div class="receipt-total-row">
+              <span>Bag Subtotal:</span>
+              <span id="receiptSubtotal">₹0</span>
+            </div>
+            <div class="receipt-total-row" id="receiptBundleRow" style="display:none; color:#147a55;">
+              <span>3-Item Gift Box Discount (10%):</span>
+              <span id="receiptBundleVal">−₹0</span>
+            </div>
+            <div class="receipt-total-row" id="receiptDiscountRow" style="display:none; color:#147a55;">
+              <span>Coupon Discount (<span id="receiptCouponName"></span>):</span>
+              <span id="receiptDiscountVal">−₹0</span>
+            </div>
+            <div class="receipt-total-row" id="receiptGiftWrapRow" style="display:none;">
+              <span>Luxury Velvet Gift Wrap:</span>
+              <span id="receiptGiftWrapVal">+₹49</span>
+            </div>
+            <div class="receipt-total-row">
+              <span>Shipping:</span>
+              <strong style="color:#147a55;">FREE (₹0)</strong>
+            </div>
+            <div class="receipt-total-row receipt-grand-total">
+              <span>Final Total:</span>
+              <strong id="receiptGrandTotal">₹0</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- Receipt Footer Notes -->
+        <div class="receipt-footer">
+          <div class="receipt-policy-notice">
+            <strong>Mandatory Unboxing Video Protection:</strong>
+            <p>
+              As per our <a href="refund-policy.html">72-Hour (3-Day) Return &amp; Replacement Policy</a>, kindly record a continuous, unedited 360° parcel unboxing video from sealed label opening to inspect any transit damages cleanly.
+            </p>
+          </div>
+          <div class="receipt-signature-row">
+            <span>Lavanya Creation is owned, operated, and legally billed by Urban Store.</span>
+            <span>Customer Care: thelavanyacreation@gmail.com</span>
+          </div>
+        </div>
+
+      </article>
+
+      <div class="confirmed-bottom-nav no-print" style="display:flex; justify-content:center; gap:12px; flex-wrap:wrap;">
+        <a href="track-order.html" class="btn btn-plum">Track Your Order →</a>
+        <a href="index.html" class="btn btn-outline-plum">← Back to Storefront</a>
+      </div>
+
+    </div>
+  </main>
+
+  <div id="sharedFooterMount" class="no-print"></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/products.js"></script>
+  <script src="js/store.js"></script>
+  <script src="order-confirmed.js"></script>
+</body>
+</html>
