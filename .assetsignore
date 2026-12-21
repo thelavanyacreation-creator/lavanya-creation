@@ -1,0 +1,33 @@
+node_modules
+node_modules/**
+src
+src/**
+migrations
+migrations/**
+scripts
+scripts/**
+Raw Images
+Raw Images/**
+raw-images
+raw-images/**
+Logo
+Logo/**
+Model(Lavanya Girl)
+Model(Lavanya Girl)/**
+.git
+.git/**
+.wrangler
+.wrangler/**
+.env
+.env.*
+.dev.vars
+.dev.vars.*
+.neon
+.gitignore
+.assetsignore
+neon.ts
+package.json
+package-lock.json
+wrangler.toml
+wrangler.jsonc
+products.txt

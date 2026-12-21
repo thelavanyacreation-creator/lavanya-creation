@@ -384,6 +384,7 @@
       cart.push({
         key: bundleKey,
         productId: bundleKey,
+        bundleItemIds: picks.map((p) => p.id),
         isGiftBox: true,
         name: "Custom 3-Piece Luxury Gift Box (10% OFF)",
         packInfo: picks.map((p) => p.name).join(" + "),
@@ -706,6 +707,14 @@
                 .join("")}
             </nav>
 
+            <a href="account.html" class="account-trigger" id="headerAccountLink" aria-label="Account and Sign In">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                <circle cx="12" cy="7" r="4"></circle>
+              </svg>
+              <span class="account-label" id="headerAccountLabel">Sign In</span>
+            </a>
+
             <a href="wishlist.html" class="wishlist-trigger" aria-label="View saved wishlist items">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
@@ -743,6 +752,7 @@
 
         <nav class="mobile-drawer-links" aria-label="Mobile navigation">
           ${navItems.map((item) => `<a href="${item.href}"><span>${item.label}</span><span>→</span></a>`).join("")}
+          <a href="account.html" id="mobileAccountLink"><span>👤 Account / Sign In</span><span>→</span></a>
           <a href="cart.html"><span>🛒 Shopping Bag</span><span>→</span></a>
           <a href="wishlist.html"><span>♥ My Wishlist</span><span>→</span></a>
           <a href="checkout.html"><span>⚡ Secure Checkout</span><span>→</span></a>
@@ -1325,6 +1335,64 @@
     });
   }
 
+  async function fetchAuthSession() {
+    try {
+      const resp = await fetch("/api/auth/session", {
+        method: "GET",
+        credentials: "include",
+        headers: { Accept: "application/json" },
+      });
+      if (!resp.ok) return { user: null, session: null };
+      const data = await resp.json();
+      return data && data.user ? data : { user: null, session: null };
+    } catch {
+      return { user: null, session: null };
+    }
+  }
+
+  async function syncAuthHeaderUI() {
+    const data = await fetchAuthSession();
+    const user = data && data.user ? data.user : null;
+    const link = $("#headerAccountLink");
+    const label = $("#headerAccountLabel");
+    const mob = $("#mobileAccountLink");
+    if (user && link && label) {
+      const firstName = String(user.name || user.email || "Account").trim().split(/\s+/)[0];
+      label.textContent = firstName;
+      link.classList.add("signed-in");
+      link.title = `Signed in as ${user.email || firstName}`;
+    } else if (link && label) {
+      label.textContent = "Sign In";
+      link.classList.remove("signed-in");
+    }
+    if (mob) {
+      const first = mob.querySelector("span");
+      if (first) {
+        first.textContent = user
+          ? `👤 My Account (${String(user.name || user.email).trim().split(/\s+/)[0]})`
+          : "👤 Account / Sign In";
+      }
+    }
+    return data;
+  }
+
+  async function syncProductsFromApi() {
+    try {
+      const resp = await fetch("/api/products", {
+        method: "GET",
+        headers: { Accept: "application/json" },
+      });
+      if (!resp.ok) return null;
+      const data = await resp.json();
+      if (Array.isArray(data.products) && data.products.length > 0) {
+        window.PRODUCTS = data.products;
+        window.dispatchEvent(new CustomEvent("lavanya:products-loaded", { detail: { products: data.products } }));
+        return data.products;
+      }
+    } catch {}
+    return null;
+  }
+
   // Expose unified store API
   window.LavanyaStore = {
     formatINR,
@@ -1356,6 +1424,9 @@
     getRecentOrders,
     saveOrderToHistory,
     findOrderById,
+    fetchAuthSession,
+    syncAuthHeaderUI,
+    syncProductsFromApi,
     renderCart,
     openCartDrawer,
     closeCartDrawer,
@@ -1374,6 +1445,8 @@
     bindGlobalEvents();
     renderCart();
     syncWishlistUI();
+    syncAuthHeaderUI();
+    syncProductsFromApi();
   }
 
   if (document.readyState === "loading") {

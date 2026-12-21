@@ -78,6 +78,11 @@
                 </div>
               </div>
 
+              <div class="checkout-auth-banner" id="checkoutAuthBanner">
+                <span>Want to link this order to your Neon Auth account?</span>
+                <a href="account.html?redirect=checkout.html">Sign In / Create Account →</a>
+              </div>
+
               <div class="form-grid">
                 <div class="form-group full">
                   <label for="custFullName">Full Name <span class="required">*</span></label>
@@ -293,6 +298,7 @@
 
             <!-- Submit CTA -->
             <div class="checkout-submit-box">
+              <div id="checkoutApiError" class="api-error-banner" role="alert" style="display:none;"></div>
               <button type="submit" class="btn btn-plum btn-block checkout-submit-btn" id="placeOrderBtn">
                 Place Order • <span id="btnPayAmount">₹0</span>
               </button>

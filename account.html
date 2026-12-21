@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Customer Account &amp; Sign In — Lavanya Creation | Urban Store</title>
+  <meta name="description" content="Create your Lavanya Creation customer account, sign in securely via Neon Auth, and view your verified orders." />
+  <meta name="robots" content="noindex, follow" />
+  <link rel="canonical" href="https://lavanyacreations.in/account.html" />
+  <link rel="icon" type="image/webp" sizes="192x192" href="images/favicon.webp" />
+  <link rel="icon" type="image/png" sizes="32x32" href="images/favicon-32.png" />
+
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="en_IN" />
+  <meta property="og:site_name" content="Lavanya Creation" />
+  <meta property="og:url" content="https://lavanyacreations.in/account.html" />
+  <meta property="og:title" content="My Account &amp; Sign In — Lavanya Creation | Urban Store" />
+  <meta property="og:description" content="Sign up, sign in, and view your Lavanya Creation (Urban Store) order history." />
+  <meta property="og:image" content="https://lavanyacreations.in/images/og-cover.jpg" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    "name": "Lavanya Creation",
+    "legalName": "Urban Store",
+    "url": "https://lavanyacreations.in",
+    "logo": "https://lavanyacreations.in/images/logo.png",
+    "email": "thelavanyacreation@gmail.com",
+    "sameAs": ["https://instagram.com/official_lavanya_creation"]
+  }
+  </script>
+</head>
+<body>
+  <div id="sharedHeaderMount"></div>
+
+  <main>
+    <section class="page-hero" style="padding:46px 0 38px;">
+      <div class="container">
+        <span class="page-kicker">Lavanya Creation • Neon Auth Account</span>
+        <h1 class="page-title" style="margin-bottom:8px;">Your Luxury Boutique Account</h1>
+        <p class="page-subtitle">
+          Sign up or log in cleanly through our Cloudflare Worker &amp; Neon Auth API to link orders directly to your account.
+        </p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+
+        <!-- Loading Panel -->
+        <div id="authLoadingCard" class="auth-shell">
+          <div class="auth-card" style="text-align:center;">
+            <p style="margin:0; color:var(--ink-secondary); font-weight:600;">Checking active Neon Auth session...</p>
+          </div>
+        </div>
+
+        <!-- Signed-Out Forms (Sign In / Create Account) -->
+        <div id="authFormsShell" class="auth-shell" style="display:none;">
+          <div class="auth-card">
+            <div class="auth-tabs" role="tablist" aria-label="Authentication Mode">
+              <button type="button" class="auth-tab-btn active" id="tabSignInBtn" role="tab" aria-selected="true">Sign In</button>
+              <button type="button" class="auth-tab-btn" id="tabSignUpBtn" role="tab" aria-selected="false">Create Account</button>
+            </div>
+
+            <div id="authApiErrorBanner" class="api-error-banner" role="alert" style="display:none;"></div>
+
+            <!-- Sign In Form -->
+            <form id="signInForm" novalidate>
+              <div class="form-grid">
+                <div class="form-group full">
+                  <label for="signInEmail">Email Address <span class="required">*</span></label>
+                  <input type="email" id="signInEmail" required autocomplete="email" placeholder="priya@example.com" />
+                </div>
+                <div class="form-group full">
+                  <label for="signInPassword">Password <span class="required">*</span></label>
+                  <input type="password" id="signInPassword" required autocomplete="current-password" placeholder="Enter your password" />
+                </div>
+              </div>
+              <button type="submit" class="btn btn-plum btn-block" id="signInSubmitBtn" style="margin-top:18px;">
+                Sign In to Account →
+              </button>
+            </form>
+
+            <!-- Create Account Form -->
+            <form id="signUpForm" style="display:none;" novalidate>
+              <div class="form-grid">
+                <div class="form-group full">
+                  <label for="signUpName">Full Name <span class="required">*</span></label>
+                  <input type="text" id="signUpName" required autocomplete="name" placeholder="e.g. Priyadarshini Mukherjee" />
+                </div>
+                <div class="form-group full">
+                  <label for="signUpEmail">Email Address <span class="required">*</span></label>
+                  <input type="email" id="signUpEmail" required autocomplete="email" placeholder="priya@example.com" />
+                </div>
+                <div class="form-group full">
+                  <label for="signUpPassword">Create Password <span class="required">*</span></label>
+                  <input type="password" id="signUpPassword" required minlength="8" autocomplete="new-password" placeholder="Minimum 8 characters" />
+                </div>
+              </div>
+              <button type="submit" class="btn btn-plum btn-block" id="signUpSubmitBtn" style="margin-top:18px;">
+                Create Neon Account →
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Signed-In Dashboard & Neon DB Orders -->
+        <div id="accountDashboardShell" class="account-shell" style="display:none;">
+          <div class="account-profile-card">
+            <div class="account-profile-head">
+              <div>
+                <span class="free-ship-micro" style="margin-bottom:8px;">✓ Verified Neon Auth Session</span>
+                <h2 id="profileNameHeading" style="font-family:var(--font-serif); font-size:30px; color:var(--plum-deep); margin:0 0 4px;">Welcome</h2>
+                <p id="profileEmailText" style="margin:0; font-size:14px; color:var(--ink-secondary);"></p>
+              </div>
+              <div style="display:flex; flex-wrap:wrap; gap:10px;">
+                <a href="checkout.html" class="btn btn-rosegold btn-sm" id="accountContinueCheckoutBtn">Proceed to Checkout →</a>
+                <button type="button" class="btn btn-outline-plum btn-sm" id="signOutBtn">Sign Out</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="account-orders-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:8px;">
+              <div>
+                <span class="section-kicker" style="margin-bottom:2px;">Live From Neon Postgres</span>
+                <h3 style="font-family:var(--font-serif); font-size:26px; color:var(--plum-deep); margin:0;">Your Orders</h3>
+              </div>
+              <a href="collections.html" class="btn btn-outline-plum btn-sm">Shop More →</a>
+            </div>
+            <div id="accountOrdersList">
+              <p style="font-size:14px; color:var(--ink-secondary); margin:12px 0 0;">Loading orders from Neon...</p>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+  </main>
+
+  <div id="sharedFooterMount"></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/products.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/account.js"></script>
+</body>
+</html>

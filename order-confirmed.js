@@ -56,58 +56,48 @@
     return lines.join("\n");
   }
 
-  function initOrderConfirmation() {
+  function showOrderNotFound(message) {
+    const hero = $("#confirmedHero");
+    const card = $("#receiptCard");
+    if (hero) {
+      const title = $("#confirmedTitle");
+      const sub = $("#confirmedSubtitle");
+      const actions = $(".confirmed-actions-bar");
+      if (title) title.textContent = "Order Receipt Not Found";
+      if (sub) sub.textContent = message || "We could not find that Order ID in our database.";
+      if (actions) {
+        actions.innerHTML = `<a href="track-order.html" class="btn btn-plum">Track Order</a><a href="collections.html" class="btn btn-rosegold">Continue Shopping</a>`;
+      }
+    }
+    if (card) card.style.display = "none";
+  }
+
+  async function initOrderConfirmation() {
     const params = new URLSearchParams(window.location.search);
     const urlOrderId = params.get("orderId");
 
-    let order = null;
-    if (S) {
-      if (urlOrderId) order = S.findOrderById(urlOrderId);
-      if (!order) {
-        try {
-          const rawLast = localStorage.getItem(cfg.lastOrderKey || "lavanya_last_order_v1");
-          if (rawLast) order = JSON.parse(rawLast);
-        } catch {}
-      }
+    if (!urlOrderId) {
+      showOrderNotFound("No Order ID was specified in the URL. Check your Order ID on the Track Order page or your Account.");
+      return;
     }
 
-    if (!order) {
-      order = {
-        orderId: "LC-2026-DEMO",
-        soldBy: cfg.LEGAL_ENTITY || "Urban Store",
-        gstNumber: cfg.GST_NUMBER || "",
-        formattedDate: new Date().toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }),
-        customer: {
-          name: "Priyadarshini Mukherjee",
-          phone: "9830012345",
-          email: "priya@example.com",
-          address: "24 Park Street",
-          landmark: "Park Street Metro",
-          city: "Kolkata",
-          state: "West Bengal",
-          pincode: "700016",
-        },
-        items: [
-          {
-            name: "Cute Twin-Panda Charm Bracelet & Pendant Combo",
-            packInfo: "Combo of 2",
-            image: "images/panda-combo-studio.webp",
-            price: 299,
-            qty: 1,
-          },
-        ],
-        subtotal: 299,
-        autoBundleDiscount: 0,
-        discount: 30,
-        couponCode: "WELCOME10",
-        giftWrapFee: 0,
-        giftMessage: "",
-        total: 269,
-        paymentMethod: "upi",
-        paymentMethodLabel: "Pay via UPI (Instant QR / UPI App)",
-        utrNumber: "",
-        status: "Confirmed (Demo Preview)",
-      };
+    let order = null;
+    try {
+      const resp = await fetch(`/api/orders/${encodeURIComponent(urlOrderId)}`, {
+        method: "GET",
+        credentials: "include",
+        headers: { Accept: "application/json" },
+      });
+      const data = await resp.json().catch(() => null);
+      if (resp.ok && data?.order) {
+        order = data.order;
+      } else {
+        showOrderNotFound(data?.error || `Order #${urlOrderId} was not found in Neon Postgres.`);
+        return;
+      }
+    } catch (err) {
+      showOrderNotFound(`Unable to reach /api/orders (${err?.message || "network error"}). Please ensure Wrangler dev is running.`);
+      return;
     }
 
     const legalEntity = order.soldBy || cfg.LEGAL_ENTITY || "Urban Store";

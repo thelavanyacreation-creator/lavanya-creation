@@ -5510,3 +5510,166 @@ button {
   background: var(--plum-royal);
   transform: translateY(-1px);
 }
+
+/* Header Account / Sign-In Trigger */
+.account-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  background: var(--ivory);
+  color: var(--plum-deep);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background 0.2s, border-color 0.2s, transform 0.15s;
+}
+
+.account-trigger svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+.account-trigger:hover {
+  background: var(--plum-tint);
+  border-color: var(--rosegold);
+  transform: translateY(-1px);
+}
+
+.account-trigger.signed-in {
+  background: var(--plum-tint);
+  border-color: rgba(95, 29, 78, 0.28);
+}
+
+/* Checkout Auth Banner & API Error Banner */
+.checkout-auth-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--ivory-warm);
+  border: 1px solid var(--border-rose);
+  font-size: 13px;
+  color: var(--ink-secondary);
+}
+
+.checkout-auth-banner strong {
+  color: var(--plum-deep);
+}
+
+.checkout-auth-banner a {
+  font-weight: 700;
+  color: var(--plum-deep);
+  text-decoration: underline;
+}
+
+.api-error-banner {
+  margin-bottom: 14px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: #fdecec;
+  border: 1px solid #e6a3a3;
+  color: #8f1d1d;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+/* Account & Auth Page (account.html) */
+.auth-shell {
+  max-width: 540px;
+  margin: 0 auto;
+}
+
+.account-shell {
+  max-width: 920px;
+  margin: 0 auto;
+  display: grid;
+  gap: 24px;
+}
+
+.auth-card,
+.account-profile-card,
+.account-orders-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 26px;
+  box-shadow: var(--shadow-sm);
+}
+
+.auth-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 5px;
+  background: var(--ivory-warm);
+  border-radius: var(--radius-pill);
+  margin-bottom: 22px;
+}
+
+.auth-tab-btn {
+  border: none;
+  border-radius: var(--radius-pill);
+  padding: 10px 14px;
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--ink-secondary);
+  background: transparent;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s, box-shadow 0.2s;
+}
+
+.auth-tab-btn.active {
+  background: var(--plum-deep);
+  color: var(--ivory);
+  box-shadow: var(--shadow-sm);
+}
+
+.account-profile-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+}
+
+.account-order-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--ivory);
+  margin-top: 12px;
+}
+
+.account-order-row h4 {
+  margin: 0 0 4px;
+  font-family: var(--font-serif);
+  font-size: 20px;
+  color: var(--plum-deep);
+}
+
+.account-order-meta {
+  font-size: 13px;
+  color: var(--ink-secondary);
+}
+
+@media (max-width: 640px) {
+  .account-trigger .account-label {
+    display: none;
+  }
+}

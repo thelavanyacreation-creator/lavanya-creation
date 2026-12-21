@@ -34,11 +34,24 @@
   function updatePayButtonLabel(grandTotal) {
     const btn = $("#placeOrderBtn");
     if (!btn) return;
+    if (btn.disabled) return;
     const amt = formatINR(grandTotal);
     btn.textContent =
       checkoutState.paymentMethod === "cod"
         ? `Place Cash on Delivery Order • ${amt}`
         : `Place Order • ${amt}`;
+  }
+
+  function showApiError(msg) {
+    const box = $("#checkoutApiError");
+    if (!box) return;
+    if (!msg) {
+      box.style.display = "none";
+      box.textContent = "";
+      return;
+    }
+    box.style.display = "block";
+    box.textContent = msg;
   }
 
   function updateDynamicUpiQr(amount) {
@@ -216,8 +229,9 @@
     const form = $("#checkoutForm");
     if (!form) return;
 
-    form.addEventListener("submit", (e) => {
+    form.addEventListener("submit", async (e) => {
       e.preventDefault();
+      showApiError("");
       $$(".form-error").forEach((el) => (el.textContent = ""));
       $$(".form-group").forEach((el) => el.classList.remove("has-error"));
 
@@ -263,50 +277,78 @@
       const m = S.getCartMetrics();
       const appliedCoupon = S.getAppliedCoupon();
       const giftNote = S.getGiftMessage();
-      const orderId = `LC-2026-${Math.floor(1000 + Math.random() * 9000)}`;
-
-      const isUpi = checkoutState.paymentMethod === "upi";
-      const orderData = {
-        orderId,
-        soldBy: cfg.LEGAL_ENTITY || "Urban Store",
-        gstNumber: cfg.GST_NUMBER || "",
-        customer: { name: fullName, phone, email, address, landmark, pincode, city, state },
-        items: cart,
-        subtotal: m.saleTotal,
-        autoBundleDiscount: m.autoBundleDiscount,
-        bundleDiscountTotal: m.bundleDiscountTotal,
-        discount: m.couponDiscount,
-        couponCode: appliedCoupon ? appliedCoupon.code : null,
-        giftWrapFee: m.giftWrapFee,
-        giftMessage: giftNote || "",
-        shippingFee: 0,
-        total: m.grandTotal,
-        paymentMethod: checkoutState.paymentMethod,
-        paymentMethodLabel: isUpi ? "Pay via UPI (Instant QR / UPI App)" : "Cash on Delivery (COD)",
-        utrNumber: isUpi && utr ? utr : null,
-        status: isUpi ? (utr ? "Paid via UPI (UTR Submitted)" : "Confirmed (UPI Selected)") : "Confirmed (Cash on Delivery)",
-        formattedDate: new Date().toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }),
-        createdAt: new Date().toISOString(),
-      };
-
+      let attribution = null;
       try {
         const attr = sessionStorage.getItem(cfg.attributionKey || "lavanya_attribution_v1");
-        if (attr) orderData.attribution = JSON.parse(attr);
+        if (attr) attribution = JSON.parse(attr);
       } catch {}
 
-      // Save into recentOrders array & lastOrder, then clear cart & reset gift options
-      S.saveOrderToHistory(orderData);
-      S.saveCart([]);
-      S.setGiftWrapSelected(false);
-      S.setGiftMessage("");
-      S.setAppliedCoupon(null);
+      const submitBtn = $("#placeOrderBtn");
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Placing Order via Neon Database...";
 
-      if (window.fbq) {
-        window.fbq("track", "Purchase", { value: orderData.total, currency: "INR" });
+      try {
+        const resp = await fetch("/api/orders", {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify({
+            customer: { name: fullName, phone, email, address, landmark, pincode, city, state },
+            items: cart,
+            couponCode: appliedCoupon ? appliedCoupon.code : null,
+            giftWrap: Boolean(m.wrapSelected),
+            giftMessage: giftNote || "",
+            paymentMethod: checkoutState.paymentMethod,
+            utrNumber: checkoutState.paymentMethod === "upi" && utr ? utr : null,
+            gstNumber: cfg.GST_NUMBER || "",
+            attribution,
+          }),
+        });
+
+        const data = await resp.json().catch(() => null);
+        if (!resp.ok || !data?.order) {
+          const errMsg = data?.error || data?.message || `Server returned HTTP ${resp.status}. Order was NOT placed.`;
+          showApiError(errMsg);
+          showToast(errMsg);
+          submitBtn.disabled = false;
+          updatePayButtonLabel(m.grandTotal);
+          return;
+        }
+
+        const savedOrder = data.order;
+        S.saveCart([]);
+        S.setGiftWrapSelected(false);
+        S.setGiftMessage("");
+        S.setAppliedCoupon(null);
+
+        if (window.fbq) {
+          window.fbq("track", "Purchase", { value: savedOrder.total, currency: "INR" });
+        }
+
+        window.location.href = `order-confirmed.html?orderId=${encodeURIComponent(savedOrder.orderId)}`;
+      } catch (err) {
+        const errMsg = `Unable to reach /api/orders (${err?.message || "network error"}). Order was NOT saved—no localStorage fallback used.`;
+        showApiError(errMsg);
+        showToast("Checkout API unavailable. Please retry when Wrangler/Worker is running.");
+        submitBtn.disabled = false;
+        updatePayButtonLabel(m.grandTotal);
       }
-
-      window.location.href = `order-confirmed.html?orderId=${encodeURIComponent(orderId)}`;
     });
+  }
+
+  async function hydrateAuthPrefill() {
+    if (!S?.fetchAuthSession) return;
+    const data = await S.fetchAuthSession();
+    const banner = $("#checkoutAuthBanner");
+    if (data && data.user) {
+      const nameInp = $("#custFullName");
+      const emailInp = $("#custEmail");
+      if (nameInp && !nameInp.value.trim() && data.user.name) nameInp.value = data.user.name;
+      if (emailInp && !emailInp.value.trim() && data.user.email) emailInp.value = data.user.email;
+      if (banner) {
+        banner.innerHTML = `<span>Signed in as <strong>${S.escapeHtml(data.user.email || data.user.name)}</strong> — your order will be saved to your Neon account.</span><a href="account.html">Manage Account</a>`;
+      }
+    }
   }
 
   function init() {
@@ -320,6 +362,7 @@
     setupPaymentMethodTabs();
     setupCouponHandlers();
     setupFormValidation();
+    hydrateAuthPrefill();
     window.addEventListener("lavanya:cart-changed", renderOrderSummary);
   }
 

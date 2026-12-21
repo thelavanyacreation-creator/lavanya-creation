@@ -161,39 +161,63 @@
       const receiptLink = document.getElementById("trackViewReceiptLink");
       const awbInput = document.getElementById("awbInput");
 
-      function renderLookupResult(orderIdRaw) {
+      async function renderLookupResult(orderIdRaw) {
         const cleanId = orderIdRaw.trim().toUpperCase().replace(/^#/, "");
-        const matched = S ? S.findOrderById(cleanId) : null;
-
         resultBox.style.display = "block";
         document.getElementById("trackResultTitle").textContent = `Order #${cleanId}`;
+        document.getElementById("trackStatusPill").textContent = "Checking Neon Database...";
+        document.getElementById("trackOrderDateLabel").textContent = "";
+        document.getElementById("trackResultDesc").textContent = "Looking up order details...";
+        receiptLink.style.display = "none";
 
-        if (matched) {
-          document.getElementById("trackStatusPill").textContent = matched.status || "Order Confirmed";
-          document.getElementById("trackOrderDateLabel").textContent = matched.formattedDate ? `Placed on ${matched.formattedDate}` : "";
-          const c = matched.customer || {};
-          document.getElementById("trackResultDesc").innerHTML =
-            `<strong>Customer:</strong> ${S.escapeHtml(c.name || "")} (${S.escapeHtml(c.city || "")}, ${S.escapeHtml(c.state || "")} - ${S.escapeHtml(c.pincode || "")})<br>` +
-            `<strong>Total:</strong> ${S.formatINR(matched.total)} via ${S.escapeHtml(matched.paymentMethodLabel || matched.paymentMethod)} • <strong>Shipping: FREE (₹0)</strong><br>` +
-            `<strong>Billed By:</strong> ${S.escapeHtml(matched.soldBy || cfg.LEGAL_ENTITY || "Urban Store")}<br>` +
-            `Packed &amp; inspected at our Kolkata studio for 24–48 hr dispatch.`;
-          receiptLink.href = `order-confirmed.html?orderId=${encodeURIComponent(matched.orderId)}`;
-          receiptLink.style.display = "inline-flex";
-        } else {
-          document.getElementById("trackStatusPill").textContent = "Dispatched / Processing at Kolkata";
-          document.getElementById("trackOrderDateLabel").textContent = "";
+        try {
+          const resp = await fetch(`/api/orders/${encodeURIComponent(cleanId)}`, {
+            method: "GET",
+            credentials: "include",
+            headers: { Accept: "application/json" },
+          });
+          const data = await resp.json().catch(() => null);
+          const matched = resp.ok && data?.order ? data.order : null;
+
+          if (matched) {
+            document.getElementById("trackStatusPill").textContent = matched.status || "Order Confirmed";
+            document.getElementById("trackOrderDateLabel").textContent = matched.formattedDate ? `Placed on ${matched.formattedDate}` : "";
+            const c = matched.customer || {};
+            document.getElementById("trackResultDesc").innerHTML =
+              `<strong>Customer:</strong> ${S.escapeHtml(c.name || "")} (${S.escapeHtml(c.city || "")}, ${S.escapeHtml(c.state || "")} - ${S.escapeHtml(c.pincode || "")})<br>` +
+              `<strong>Total:</strong> ${S.formatINR(matched.total)} via ${S.escapeHtml(matched.paymentMethodLabel || matched.paymentMethod)} • <strong>Shipping: FREE (₹0)</strong><br>` +
+              `<strong>Billed By:</strong> ${S.escapeHtml(matched.soldBy || cfg.LEGAL_ENTITY || "Urban Store")}<br>` +
+              `Packed &amp; inspected at our Kolkata studio for 24–48 hr dispatch.`;
+            receiptLink.href = `order-confirmed.html?orderId=${encodeURIComponent(matched.orderId)}`;
+            receiptLink.style.display = "inline-flex";
+          } else {
+            document.getElementById("trackStatusPill").textContent = "Not Found";
+            document.getElementById("trackOrderDateLabel").textContent = "";
+            document.getElementById("trackResultDesc").textContent =
+              data?.error || "We could not find that Order ID in our database. Check the Order ID or tap 'Ask Status on WhatsApp' for instant assistance from our Kolkata studio.";
+          }
+        } catch (err) {
+          document.getElementById("trackStatusPill").textContent = "Lookup Failed";
           document.getElementById("trackResultDesc").textContent =
-            "If you placed your order on another device, enter your courier AWB number below or tap 'Ask Status on WhatsApp' for instant live courier assistance from our Urban Store / Lavanya Creation team.";
-          receiptLink.style.display = "none";
+            `Unable to contact /api/orders (${err?.message || "network error"}). Please retry or use WhatsApp support.`;
         }
       }
 
-      // Auto-load latest local order if present
-      const recents = S ? S.getRecentOrders() : [];
-      if (recents.length > 0 && recents[0].orderId) {
-        inputId.value = recents[0].orderId;
-        renderLookupResult(recents[0].orderId);
-      }
+      // Auto-load user's latest Neon DB order only when signed in
+      (async function preloadAccountOrder() {
+        try {
+          const sess = S?.fetchAuthSession ? await S.fetchAuthSession() : { user: null };
+          if (!sess || !sess.user) return;
+          const resp = await fetch("/api/orders", { credentials: "include", headers: { Accept: "application/json" } });
+          if (resp.ok) {
+            const data = await resp.json();
+            if (Array.isArray(data.orders) && data.orders.length > 0 && data.orders[0].orderId) {
+              inputId.value = data.orders[0].orderId;
+              renderLookupResult(data.orders[0].orderId);
+            }
+          }
+        } catch {}
+      })();
 
       form?.addEventListener("submit", (e) => {
         e.preventDefault();
