@@ -33,3 +33,6 @@ package-lock.json
 wrangler.toml
 wrangler.jsonc
 products.txt
+
+reports
+reports/**
