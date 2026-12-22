@@ -287,7 +287,7 @@
         editableEmail: true,
         successMsg: prefill
           ? `Click "Send / Resend OTP" to receive a 6-digit OTP at ${prefill}, or enter a code you already received.`
-          : 'Enter your account email and click "Send / Resend OTP" to receive a 6-digit Neon verification OTP.',
+          : 'Enter your account email and click "Send / Resend OTP" to receive a 6-digit verification OTP.',
       });
     });
 
@@ -507,26 +507,26 @@
 
       const btn = $("#signupEmailBtn");
       btn.disabled = true;
-      btn.textContent = "Creating Account...";
+      btn.textContent = "Creating New Account...";
 
       const res = await S.authClient.signUp.email({ name, email, password });
       if (res.error) {
         showError(res.error.message);
         btn.disabled = false;
-        btn.textContent = "Create Account & Continue →";
+        btn.textContent = "Create New Account →";
         return;
       }
       if (!res.data?.user) {
         showError("Account creation did not return a user record. Please try again.");
         btn.disabled = false;
-        btn.textContent = "Create Account & Continue →";
+        btn.textContent = "Create New Account →";
         return;
       }
 
       const needsVerification = !Boolean(res.data.user.emailVerified) || !res.data.token;
       if (needsVerification) {
         btn.disabled = false;
-        btn.textContent = "Create Account & Continue →";
+        btn.textContent = "Create New Account →";
         enterOtpStep({
           email,
           password,

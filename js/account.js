@@ -201,7 +201,7 @@
         )
         .join("");
     } catch (err) {
-      listEl.innerHTML = `<div class="api-error-banner">Network error contacting /api/orders: ${S.escapeHtml(err.message || "Unavailable")}</div>`;
+      listEl.innerHTML = `<div class="api-error-banner">Unable to load your orders right now (${S.escapeHtml(err.message || "Unavailable")}). Please try again.</div>`;
     }
   }
 
@@ -291,7 +291,7 @@
         editableEmail: true,
         successMsg: prefill
           ? `Click "Send / Resend OTP" to receive a 6-digit OTP at ${prefill}, or enter a code you already received.`
-          : 'Enter your account email and click "Send / Resend OTP" to receive a 6-digit Neon verification OTP.',
+          : 'Enter your account email and click "Send / Resend OTP" to receive a 6-digit verification OTP.',
       });
     });
 
@@ -493,7 +493,7 @@
 
       const btn = $("#signInSubmitBtn");
       btn.disabled = true;
-      btn.textContent = "Signing In via Neon Auth...";
+      btn.textContent = "Signing In...";
 
       try {
         const res = await S.authClient.signIn.email({ email, password });
@@ -559,7 +559,7 @@
 
       const btn = $("#signUpSubmitBtn");
       btn.disabled = true;
-      btn.textContent = "Creating Account in Neon Auth...";
+      btn.textContent = "Creating New Account...";
 
       try {
         const res = await S.authClient.signUp.email({ name, email, password });
@@ -590,7 +590,7 @@
         }
       } finally {
         btn.disabled = false;
-        btn.textContent = "Create Neon Account →";
+        btn.textContent = "Create New Account →";
       }
     });
 

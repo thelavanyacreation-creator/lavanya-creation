@@ -150,7 +150,7 @@
 
   <script src="js/config.js?v=20261222"></script>
   <script src="js/products.js?v=20261222"></script>
-  <script src="js/store.js?v=20261222"></script>
+  <script src="js/store.js?v=20261222d"></script>
   <script>
     (function () {
       const cfg = window.STORE_CONFIG || {};
@@ -165,7 +165,7 @@
         const cleanId = orderIdRaw.trim().toUpperCase().replace(/^#/, "");
         resultBox.style.display = "block";
         document.getElementById("trackResultTitle").textContent = `Order #${cleanId}`;
-        document.getElementById("trackStatusPill").textContent = "Checking Neon Database...";
+        document.getElementById("trackStatusPill").textContent = "Checking Order Status...";
         document.getElementById("trackOrderDateLabel").textContent = "";
         document.getElementById("trackResultDesc").textContent = "Looking up order details...";
         receiptLink.style.display = "none";
@@ -199,12 +199,12 @@
             document.getElementById("trackStatusPill").textContent = "Not Found";
             document.getElementById("trackOrderDateLabel").textContent = "";
             document.getElementById("trackResultDesc").textContent =
-              data?.error || "We could not find that Order ID in our database. Check the Order ID or tap 'Ask Status on WhatsApp' for instant assistance from our Kolkata studio.";
+              data?.error || "We could not find that Order ID in Lavanya Creation orders. Check the Order ID or tap 'Ask Status on WhatsApp' for instant assistance from our Kolkata studio.";
           }
         } catch (err) {
           document.getElementById("trackStatusPill").textContent = "Lookup Failed";
           document.getElementById("trackResultDesc").textContent =
-            `Unable to contact /api/orders (${err?.message || "network error"}). Please retry or use WhatsApp support.`;
+            `Unable to check order status right now (${err?.message || "network error"}). Please retry or use WhatsApp support.`;
         }
       }
 

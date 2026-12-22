@@ -285,7 +285,7 @@
 
       const submitBtn = $("#placeOrderBtn");
       submitBtn.disabled = true;
-      submitBtn.textContent = "Placing Order via Neon Database...";
+      submitBtn.textContent = "Placing Your Order...";
 
       try {
         const resp = await fetch("/api/orders", {
@@ -337,9 +337,9 @@
 
         window.location.href = `order-confirmed.html?orderId=${encodeURIComponent(savedOrder.orderId)}`;
       } catch (err) {
-        const errMsg = `Unable to reach /api/orders (${err?.message || "network error"}). Order was NOT saved—no localStorage fallback used.`;
+        const errMsg = `Unable to complete your order right now (${err?.message || "network error"}). Please try again.`;
         showApiError(errMsg);
-        showToast("Checkout API unavailable. Please retry when Wrangler/Worker is running.");
+        showToast("Checkout is temporarily unavailable. Please retry in a moment.");
         submitBtn.disabled = false;
         updatePayButtonLabel(m.grandTotal);
       }

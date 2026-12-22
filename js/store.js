@@ -1547,7 +1547,7 @@
         status: 0,
         error: {
           code: "NETWORK_ERROR",
-          message: `Network error contacting /api/auth/${String(endpoint || "").replace(/^\/+/, "")}: ${err?.message || "unavailable"}`,
+          message: `Unable to reach Lavanya Creation account service (${err?.message || "unavailable"}). Please try again.`,
         },
       };
     }

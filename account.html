@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Customer Account &amp; Sign In — Lavanya Creation | Urban Store</title>
-  <meta name="description" content="Create your Lavanya Creation customer account, sign in securely via Neon Auth, and view your verified orders." />
+  <meta name="description" content="Create your Lavanya Creation customer account, sign in securely, and view your orders billed by Urban Store." />
   <meta name="robots" content="noindex, follow" />
   <link rel="canonical" href="https://lavanyacreations.in/account.html" />
   <link rel="icon" type="image/webp" sizes="192x192" href="images/favicon.webp" />
@@ -42,10 +42,10 @@
   <main>
     <section class="page-hero" style="padding:46px 0 38px;">
       <div class="container">
-        <span class="page-kicker">Lavanya Creation • Neon Auth Account</span>
+        <span class="page-kicker">Lavanya Creation • Customer Account</span>
         <h1 class="page-title" style="margin-bottom:8px;">Your Luxury Boutique Account</h1>
         <p class="page-subtitle">
-          Sign up or log in cleanly through our Cloudflare Worker &amp; Neon Auth API to link orders directly to your account.
+          Sign in or create a new Lavanya Creation account (billed by Urban Store) to view your orders and check out faster.
         </p>
       </div>
     </section>
@@ -56,7 +56,7 @@
         <!-- Loading Panel -->
         <div id="authLoadingCard" class="auth-shell">
           <div class="auth-card" style="text-align:center;">
-            <p style="margin:0; color:var(--ink-secondary); font-weight:600;">Checking active Neon Auth session...</p>
+            <p style="margin:0; color:var(--ink-secondary); font-weight:600;">Checking your Lavanya Creation session...</p>
           </div>
         </div>
 
@@ -79,7 +79,7 @@
 
             <div class="auth-tabs" role="tablist" aria-label="Authentication Mode">
               <button type="button" class="auth-tab-btn active" id="tabSignInBtn" role="tab" aria-selected="true">Sign In</button>
-              <button type="button" class="auth-tab-btn" id="tabSignUpBtn" role="tab" aria-selected="false">Create Account</button>
+              <button type="button" class="auth-tab-btn" id="tabSignUpBtn" role="tab" aria-selected="false">Create New Account</button>
             </div>
 
             <!-- Sign In Form -->
@@ -116,7 +116,7 @@
                 </div>
               </div>
               <button type="submit" class="btn btn-plum btn-block" id="signUpSubmitBtn" style="margin-top:18px;">
-                Create Neon Account →
+                Create New Account →
               </button>
             </form>
 
@@ -130,7 +130,7 @@
             <div id="acctOtpVerifyPanel" class="otp-verify-box" style="display:none;">
               <div id="authApiSuccessBanner" class="api-success-banner" role="status" style="display:none;"></div>
               <div class="otp-verify-head">
-                <span class="free-ship-micro" style="margin-bottom:8px;">✓ 6-Digit Neon Email Verification</span>
+                <span class="free-ship-micro" style="margin-bottom:8px;">✓ 6-Digit Email Verification</span>
                 <h3>Verify Your Email Address</h3>
                 <p>
                   Enter the 6-digit verification code sent to <strong id="acctOtpTargetEmailText"></strong> (valid 5 minutes; check Inbox &amp; Spam).
@@ -171,12 +171,12 @@
           </div>
         </div>
 
-        <!-- Signed-In Dashboard & Neon DB Orders -->
+        <!-- Signed-In Dashboard & Customer Orders -->
         <div id="accountDashboardShell" class="account-shell" style="display:none;">
           <div class="account-profile-card">
             <div class="account-profile-head">
               <div>
-                <span class="free-ship-micro" style="margin-bottom:8px;">✓ Verified Neon Auth Session</span>
+                <span class="free-ship-micro" style="margin-bottom:8px;">✓ Signed In • Lavanya Creation</span>
                 <h2 id="profileNameHeading" style="font-family:var(--font-serif); font-size:30px; color:var(--plum-deep); margin:0 0 4px;">Welcome</h2>
                 <p id="profileEmailText" style="margin:0; font-size:14px; color:var(--ink-secondary);"></p>
                 <div id="profileEmailStatusPill"></div>
@@ -195,7 +195,7 @@
                 <div>
                   <strong style="color:var(--plum-deep); font-size:14.5px; display:block;">Confirm Your Email Address via 6-Digit OTP</strong>
                   <span style="font-size:13px; color:var(--ink-secondary);">
-                    Your account works immediately today; optionally verify <span id="dashVerifyEmailLabel"></span> anytime with a Neon Auth code.
+                    Verify <span id="dashVerifyEmailLabel"></span> with a 6-digit verification code from Lavanya Creation.
                   </span>
                 </div>
                 <button type="button" class="btn btn-outline-plum btn-sm" id="dashSendOtpBtn">
@@ -228,13 +228,13 @@
           <div class="account-orders-card">
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:8px;">
               <div>
-                <span class="section-kicker" style="margin-bottom:2px;">Live From Neon Postgres</span>
+                <span class="section-kicker" style="margin-bottom:2px;">Lavanya Creation • Urban Store</span>
                 <h3 style="font-family:var(--font-serif); font-size:26px; color:var(--plum-deep); margin:0;">Your Orders</h3>
               </div>
               <a href="collections.html" class="btn btn-outline-plum btn-sm">Shop More →</a>
             </div>
             <div id="accountOrdersList">
-              <p style="font-size:14px; color:var(--ink-secondary); margin:12px 0 0;">Loading orders from Neon...</p>
+              <p style="font-size:14px; color:var(--ink-secondary); margin:12px 0 0;">Loading your orders...</p>
             </div>
           </div>
         </div>
@@ -247,7 +247,7 @@
 
   <script src="js/config.js?v=20261222"></script>
   <script src="js/products.js?v=20261222"></script>
-  <script src="js/store.js?v=20261222c"></script>
-  <script src="js/account.js?v=20261222c"></script>
+  <script src="js/store.js?v=20261222d"></script>
+  <script src="js/account.js?v=20261222d"></script>
 </body>
 </html>

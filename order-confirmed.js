@@ -97,11 +97,11 @@
       if (resp.ok && data?.order) {
         order = data.order;
       } else {
-        showOrderNotFound(data?.error || `Order #${urlOrderId} was not found in Neon Postgres.`);
+        showOrderNotFound(data?.error || `Order #${urlOrderId} was not found for your Lavanya Creation account.`);
         return;
       }
     } catch (err) {
-      showOrderNotFound(`Unable to reach /api/orders (${err?.message || "network error"}). Please ensure Wrangler dev is running.`);
+      showOrderNotFound(`Unable to load your receipt right now (${err?.message || "network error"}). Please refresh in a moment.`);
       return;
     }
 
