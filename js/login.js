@@ -109,13 +109,19 @@
     const verifiedSession = await redeemVerifierIfPresent();
     if (verifiedSession?.user) {
       if (S?.syncAuthHeaderUI) await S.syncAuthHeaderUI();
-      window.location.replace(nextUrl);
-      return;
+      if (verifiedSession.user.emailVerified) {
+        window.location.replace(nextUrl);
+        return;
+      }
     }
 
     // 2. Check existing active Better Auth session
-    const active = S?.fetchAuthSession ? await S.fetchAuthSession() : { user: null };
-    if (active?.user) {
+    const active = verifiedSession?.user
+      ? verifiedSession
+      : S?.fetchAuthSession
+      ? await S.fetchAuthSession()
+      : { user: null };
+    if (active?.user && active.user.emailVerified) {
       window.location.replace(nextUrl);
       return;
     }
@@ -205,7 +211,7 @@
       }
     }
 
-    function startResendCooldown(btn, defaultLabel = "Resend Code") {
+    function startResendCooldown(btn, defaultLabel = "Resend OTP") {
       if (!btn) return;
       if (resendCooldownTimer) {
         clearInterval(resendCooldownTimer);
@@ -227,9 +233,9 @@
       }, 1000);
     }
 
-    function enterOtpStep({ email = "", password = "", successMsg = "", editableEmail = false }) {
+    function enterOtpStep({ email = "", password = "", successMsg = "", editableEmail = false, startCooldown = false }) {
       showError("");
-      pendingOtpEmail = (email || "").trim();
+      pendingOtpEmail = (email || "").trim().toLowerCase();
       pendingOtpPassword = password || "";
       pendingOtpManualEmail = Boolean(editableEmail);
       setAuthCardsVisible(false);
@@ -241,13 +247,17 @@
       const emailInput = $("#otpEmailInput");
       const targetText = $("#otpTargetEmailText");
       const resendBtn = $("#otpResendBtn");
+      const defaultLabel = editableEmail ? "Send / Resend OTP" : "Resend OTP";
 
       if (emailWrap) emailWrap.style.display = editableEmail ? "block" : "none";
       if (emailInput) emailInput.value = pendingOtpEmail;
       if (targetText) targetText.textContent = pendingOtpEmail || "your registered email";
       if (resendBtn) {
-        resendBtn.textContent = editableEmail ? "Send / Resend Code" : "Resend Code";
+        resendBtn.textContent = defaultLabel;
         resendBtn.disabled = false;
+        if (startCooldown) {
+          startResendCooldown(resendBtn, defaultLabel);
+        }
       }
       showSuccess(successMsg);
       if ($("#otpCodeInput")) {
@@ -271,13 +281,13 @@
     }
 
     $("#openOtpVerifyBtn")?.addEventListener("click", () => {
-      const prefill = ($("#loginEmail")?.value || $("#signupEmail")?.value || "").trim();
+      const prefill = ($("#loginEmail")?.value || $("#signupEmail")?.value || "").trim().toLowerCase();
       enterOtpStep({
         email: prefill,
         editableEmail: true,
         successMsg: prefill
-          ? `Click "Send / Resend Code" to receive a 6-digit OTP at ${prefill}, or enter a code you already received.`
-          : 'Enter your account email and click "Send / Resend Code" to receive a 6-digit Neon verification OTP.',
+          ? `Click "Send / Resend OTP" to receive a 6-digit OTP at ${prefill}, or enter a code you already received.`
+          : 'Enter your account email and click "Send / Resend OTP" to receive a 6-digit Neon verification OTP.',
       });
     });
 
@@ -286,9 +296,9 @@
     $("#otpResendBtn")?.addEventListener("click", async () => {
       showError("");
       showSuccess("");
-      const email = pendingOtpManualEmail
-        ? ($("#otpEmailInput")?.value || "").trim()
-        : pendingOtpEmail;
+      const email = (pendingOtpManualEmail
+        ? $("#otpEmailInput")?.value || ""
+        : pendingOtpEmail).trim().toLowerCase();
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
         showError("Please enter a valid account email address first.");
         return;
@@ -297,9 +307,9 @@
       if ($("#otpTargetEmailText")) $("#otpTargetEmailText").textContent = email;
 
       const btn = $("#otpResendBtn");
-      const defaultLabel = pendingOtpManualEmail ? "Send / Resend Code" : "Resend Code";
+      const defaultLabel = pendingOtpManualEmail ? "Send / Resend OTP" : "Resend OTP";
       btn.disabled = true;
-      btn.textContent = "Sending Code...";
+      btn.textContent = "Sending OTP...";
 
       const res = await S.authClient.emailOtp.sendVerificationOtp({
         email,
@@ -401,9 +411,10 @@
             email,
             password,
             editableEmail: false,
+            startCooldown: !otpRes.error,
             successMsg: otpRes.error
               ? ""
-              : `Your email must be verified first. A 6-digit code was sent to ${email}.`,
+              : `Your email must be verified first. A 6-digit OTP was sent to ${email}.`,
           });
           if (otpRes.error) {
             showError(`${res.error.message} (${otpRes.error.message})`);
@@ -423,16 +434,62 @@
         return;
       }
 
+      if (!res.data.user.emailVerified) {
+        const otpRes = await S.authClient.emailOtp.sendVerificationOtp({
+          email,
+          type: "email-verification",
+        });
+        btn.disabled = false;
+        btn.textContent = "Sign In & Continue →";
+        enterOtpStep({
+          email,
+          password,
+          editableEmail: false,
+          startCooldown: !otpRes.error,
+          successMsg: otpRes.error
+            ? ""
+            : `Please verify your email to unlock checkout. A 6-digit OTP was sent to ${email}.`,
+        });
+        if (otpRes.error) showError(otpRes.error.message);
+        return;
+      }
+
       if (S?.syncAuthHeaderUI) await S.syncAuthHeaderUI();
       window.location.replace(nextUrl);
     });
+
+    // Unverified existing session redirected back from checkout
+    if (active?.user && !active.user.emailVerified) {
+      const targetEmail = String(active.user.email || "").trim().toLowerCase();
+      if (params.get("verify") === "email" && targetEmail) {
+        const otpRes = await S.authClient.emailOtp.sendVerificationOtp({
+          email: targetEmail,
+          type: "email-verification",
+        });
+        enterOtpStep({
+          email: targetEmail,
+          editableEmail: false,
+          startCooldown: !otpRes.error,
+          successMsg: otpRes.error
+            ? ""
+            : `A 6-digit OTP was sent to ${targetEmail}. Verify below to continue to checkout.`,
+        });
+        if (otpRes.error) showError(otpRes.error.message);
+      } else {
+        enterOtpStep({
+          email: targetEmail,
+          editableEmail: false,
+          successMsg: `Enter the 6-digit verification code sent to ${targetEmail}, or click Resend OTP.`,
+        });
+      }
+    }
 
     // Email Sign Up
     $("#signupEmailForm")?.addEventListener("submit", async (e) => {
       e.preventDefault();
       showError("");
       const name = ($("#signupName")?.value || "").trim();
-      const email = ($("#signupEmail")?.value || "").trim();
+      const email = ($("#signupEmail")?.value || "").trim().toLowerCase();
       const password = $("#signupPassword")?.value || "";
 
       if (name.length < 2) {
@@ -466,20 +523,18 @@
         return;
       }
 
-      // If Neon has Verify at Sign-up + Require Email Verification enabled, token is null
-      if (!res.data.token) {
-        const sess = S?.fetchAuthSession ? await S.fetchAuthSession() : null;
-        if (!sess?.user) {
-          btn.disabled = false;
-          btn.textContent = "Create Account & Continue →";
-          enterOtpStep({
-            email,
-            password,
-            editableEmail: false,
-            successMsg: `Account created! Enter the 6-digit verification code sent to ${email} to verify and continue.`,
-          });
-          return;
-        }
+      const needsVerification = !Boolean(res.data.user.emailVerified) || !res.data.token;
+      if (needsVerification) {
+        btn.disabled = false;
+        btn.textContent = "Create Account & Continue →";
+        enterOtpStep({
+          email,
+          password,
+          editableEmail: false,
+          startCooldown: true,
+          successMsg: `Account created! Enter the 6-digit OTP sent to ${email} to verify your email and continue to checkout.`,
+        });
+        return;
       }
 
       if (S?.syncAuthHeaderUI) await S.syncAuthHeaderUI();

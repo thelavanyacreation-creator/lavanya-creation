@@ -285,20 +285,54 @@ function generateOrderId() {
   return `LC-2026-${num}`;
 }
 
-async function handleCreateOrder(request, env, reqUrl) {
-  // Enforce compulsory Better Auth session server-side
-  const authSession = await resolveAuthenticatedSession(request, env, reqUrl);
-  if (!authSession || !authSession.user || !authSession.user.id) {
-    return jsonResponse(
-      {
-        error: "Authentication required. Please sign in at /login before placing an order.",
-        code: "UNAUTHORIZED",
-      },
-      401
-    );
+async function requireVerifiedUser(request, env, reqUrl) {
+  if (!(env.NEON_AUTH_BASE_URL || "").trim()) {
+    return {
+      ok: false,
+      response: jsonResponse({ error: "Server authentication is not configured." }, 500),
+    };
   }
-  const userId = authSession.user.id;
-  const authEmail = String(authSession.user.email || "").trim().toLowerCase();
+
+  const authSession = await resolveAuthenticatedSession(request, env, reqUrl);
+  const user = authSession?.user || authSession?.session?.user || null;
+  if (!user || !user.id) {
+    return {
+      ok: false,
+      response: jsonResponse(
+        {
+          error: "Please log in before placing an order.",
+          code: "UNAUTHORIZED",
+        },
+        401
+      ),
+    };
+  }
+
+  if (!user.emailVerified) {
+    return {
+      ok: false,
+      response: jsonResponse(
+        {
+          error: "Please verify your email with the 6-digit OTP before placing an order.",
+          code: "EMAIL_NOT_VERIFIED",
+        },
+        403
+      ),
+    };
+  }
+
+  return { ok: true, user, session: authSession?.session || null };
+}
+
+async function handleCreateOrder(request, env, reqUrl) {
+  // Enforce compulsory Better Auth session + verified email server-side
+  const authCheck = await requireVerifiedUser(request, env, reqUrl);
+  if (!authCheck.ok) {
+    return authCheck.response;
+  }
+  const authUser = authCheck.user;
+  const userId = authUser.id;
+  const authEmail = String(authUser.email || "").trim().toLowerCase();
 
   let body;
   try {
@@ -308,7 +342,7 @@ async function handleCreateOrder(request, env, reqUrl) {
   }
 
   const cust = body.customer || {};
-  const name = String(cust.name || body.fullName || authSession.user.name || "").trim();
+  const name = String(cust.name || body.fullName || authUser.name || "").trim();
   const phone = String(cust.phone || body.phone || "").trim().replace(/\D/g, "");
   const email = String(cust.email || body.email || authEmail || "").trim().toLowerCase();
   const userEmail = authEmail || email;

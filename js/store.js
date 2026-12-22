@@ -1385,6 +1385,11 @@
   async function proceedToCheckout(nextPath = "/checkout") {
     const data = await fetchAuthSession();
     if (data && data.user) {
+      if (!data.user.emailVerified) {
+        showToast("Please verify your email with the 6-digit OTP before checkout — your bag items stay saved!");
+        window.location.href = `/login?verify=email&next=${encodeURIComponent(nextPath)}`;
+        return false;
+      }
       window.location.href = nextPath;
       return true;
     }
@@ -1552,20 +1557,36 @@
   const authClient = {
     signUp: {
       email: ({ name, email, password }) =>
-        postAuthJson("sign-up/email", { name, email, password }),
+        postAuthJson("sign-up/email", {
+          name: String(name || "").trim(),
+          email: String(email || "").trim().toLowerCase(),
+          password,
+        }),
     },
     signIn: {
       email: ({ email, password }) =>
-        postAuthJson("sign-in/email", { email, password }),
+        postAuthJson("sign-in/email", {
+          email: String(email || "").trim().toLowerCase(),
+          password,
+        }),
     },
     emailOtp: {
       sendVerificationOtp: ({ email, type = "email-verification" }) =>
-        postAuthJson("email-otp/send-verification-otp", { email, type }),
+        postAuthJson("email-otp/send-verification-otp", {
+          email: String(email || "").trim().toLowerCase(),
+          type,
+        }),
       verifyEmail: ({ email, otp }) =>
-        postAuthJson("email-otp/verify-email", { email, otp }),
+        postAuthJson("email-otp/verify-email", {
+          email: String(email || "").trim().toLowerCase(),
+          otp: String(otp || "").trim(),
+        }),
     },
     sendVerificationEmail: ({ email, callbackURL }) =>
-      postAuthJson("send-verification-email", { email, callbackURL }),
+      postAuthJson("send-verification-email", {
+        email: String(email || "").trim().toLowerCase(),
+        callbackURL,
+      }),
   };
 
   // Expose unified store API

@@ -311,6 +311,11 @@
           window.location.replace("/login?next=/checkout");
           return;
         }
+        if (resp.status === 403 && data?.code === "EMAIL_NOT_VERIFIED") {
+          showToast("Please verify your email with the 6-digit OTP first — your cart stays saved!");
+          window.location.replace("/login?verify=email&next=/checkout");
+          return;
+        }
         if (!resp.ok || !data?.order) {
           const errMsg = data?.error || data?.message || `Server returned HTTP ${resp.status}. Order was NOT placed.`;
           showApiError(errMsg);
@@ -365,6 +370,10 @@
     const sess = S?.fetchAuthSession ? await S.fetchAuthSession() : { user: null };
     if (!sess || !sess.user) {
       window.location.replace("/login?next=/checkout");
+      return;
+    }
+    if (!sess.user.emailVerified) {
+      window.location.replace("/login?verify=email&next=/checkout");
       return;
     }
 

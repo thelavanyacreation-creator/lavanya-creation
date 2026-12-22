@@ -72,7 +72,7 @@
     }
   }
 
-  function startAcctCooldown(btn, defaultLabel = "Resend Code") {
+  function startAcctCooldown(btn, defaultLabel = "Resend OTP") {
     if (!btn) return;
     if (acctResendTimer) {
       clearInterval(acctResendTimer);
@@ -94,9 +94,9 @@
     }, 1000);
   }
 
-  function enterAcctOtpStep({ email = "", password = "", successMsg = "", editableEmail = false }) {
+  function enterAcctOtpStep({ email = "", password = "", successMsg = "", editableEmail = false, startCooldown = false }) {
     showAuthError("");
-    acctPendingEmail = (email || "").trim();
+    acctPendingEmail = (email || "").trim().toLowerCase();
     acctPendingPassword = password || "";
     acctPendingManualEmail = Boolean(editableEmail);
     setAcctFormsVisible(false);
@@ -105,9 +105,12 @@
     if ($("#acctOtpEmailFieldWrap")) $("#acctOtpEmailFieldWrap").style.display = editableEmail ? "block" : "none";
     if ($("#acctOtpEmailInput")) $("#acctOtpEmailInput").value = acctPendingEmail;
     if ($("#acctOtpTargetEmailText")) $("#acctOtpTargetEmailText").textContent = acctPendingEmail || "your registered email";
-    if ($("#acctOtpResendBtn")) {
-      $("#acctOtpResendBtn").textContent = editableEmail ? "Send / Resend Code" : "Resend Code";
-      $("#acctOtpResendBtn").disabled = false;
+    const resendBtn = $("#acctOtpResendBtn");
+    const defaultLabel = editableEmail ? "Send / Resend OTP" : "Resend OTP";
+    if (resendBtn) {
+      resendBtn.textContent = defaultLabel;
+      resendBtn.disabled = false;
+      if (startCooldown) startAcctCooldown(resendBtn, defaultLabel);
     }
     showAuthSuccess(successMsg);
     if ($("#acctOtpCodeInput")) {
@@ -282,13 +285,13 @@
     });
 
     $("#acctOpenOtpVerifyBtn")?.addEventListener("click", () => {
-      const prefill = ($("#signInEmail")?.value || $("#signUpEmail")?.value || "").trim();
+      const prefill = ($("#signInEmail")?.value || $("#signUpEmail")?.value || "").trim().toLowerCase();
       enterAcctOtpStep({
         email: prefill,
         editableEmail: true,
         successMsg: prefill
-          ? `Click "Send / Resend Code" to receive a 6-digit OTP at ${prefill}, or enter a code you already received.`
-          : 'Enter your account email and click "Send / Resend Code" to receive a 6-digit Neon verification OTP.',
+          ? `Click "Send / Resend OTP" to receive a 6-digit OTP at ${prefill}, or enter a code you already received.`
+          : 'Enter your account email and click "Send / Resend OTP" to receive a 6-digit Neon verification OTP.',
       });
     });
 
@@ -297,9 +300,9 @@
     $("#acctOtpResendBtn")?.addEventListener("click", async () => {
       showAuthError("");
       showAuthSuccess("");
-      const email = acctPendingManualEmail
-        ? ($("#acctOtpEmailInput")?.value || "").trim()
-        : acctPendingEmail;
+      const email = (acctPendingManualEmail
+        ? $("#acctOtpEmailInput")?.value || ""
+        : acctPendingEmail).trim().toLowerCase();
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
         showAuthError("Please enter a valid account email address first.");
         return;
@@ -308,9 +311,9 @@
       if ($("#acctOtpTargetEmailText")) $("#acctOtpTargetEmailText").textContent = email;
 
       const btn = $("#acctOtpResendBtn");
-      const defaultLabel = acctPendingManualEmail ? "Send / Resend Code" : "Resend Code";
+      const defaultLabel = acctPendingManualEmail ? "Send / Resend OTP" : "Resend OTP";
       btn.disabled = true;
-      btn.textContent = "Sending Code...";
+      btn.textContent = "Sending OTP...";
 
       const res = await S.authClient.emailOtp.sendVerificationOtp({
         email,
@@ -386,7 +389,7 @@
       if (!currentSignedInUser?.email) return;
       showDashBanner("#dashVerifyErrorBanner", "");
       showDashBanner("#dashVerifySuccessBanner", "");
-      const defaultLabel = triggerBtn?.id === "dashResendOtpBtn" ? "Resend Code" : "Send Verification Code";
+      const defaultLabel = triggerBtn?.id === "dashResendOtpBtn" ? "Resend OTP" : "Send Verification Code";
       triggerBtn.disabled = true;
       triggerBtn.textContent = "Sending Code...";
 
@@ -569,17 +572,15 @@
           return;
         }
 
-        if (!res.data.token) {
-          const sess = S?.fetchAuthSession ? await S.fetchAuthSession() : null;
-          if (!sess?.user) {
-            enterAcctOtpStep({
-              email,
-              password,
-              editableEmail: false,
-              successMsg: `Account created! Enter the 6-digit verification code sent to ${email} to verify and continue.`,
-            });
-            return;
-          }
+        if (!res.data.user.emailVerified || !res.data.token) {
+          enterAcctOtpStep({
+            email: email.toLowerCase(),
+            password,
+            editableEmail: false,
+            startCooldown: true,
+            successMsg: `Account created! Enter the 6-digit OTP sent to ${email.toLowerCase()} to verify and continue.`,
+          });
+          return;
         }
 
         if (S?.syncAuthHeaderUI) await S.syncAuthHeaderUI();
