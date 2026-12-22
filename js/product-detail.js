@@ -158,10 +158,20 @@
               type="button"
               class="btn btn-plum"
               id="pdpAddToCartBtn"
-              style="flex:1; min-width:190px; justify-content:center;"
+              style="flex:1; min-width:170px; justify-content:center;"
               ${!p.inStock ? "disabled" : ""}
             >
               ${p.inStock ? `Add to Cart • ${S.formatINR(p.price)}` : "Currently Sold Out"}
+            </button>
+
+            <button
+              type="button"
+              class="btn btn-rosegold"
+              id="pdpBuyNowBtn"
+              style="min-width:150px; justify-content:center;"
+              ${!p.inStock ? "disabled" : ""}
+            >
+              ${p.inStock ? "⚡ Buy Now" : "Sold Out"}
             </button>
 
             <button
@@ -247,6 +257,12 @@
 
     $("#pdpAddToCartBtn")?.addEventListener("click", () => {
       S.addToCart(p.id, selectedQty, true);
+    });
+
+    $("#pdpBuyNowBtn")?.addEventListener("click", async () => {
+      if (S.addToCart(p.id, selectedQty, false)) {
+        await S.proceedToCheckout("/checkout");
+      }
     });
 
     // Related Products

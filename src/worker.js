@@ -67,6 +67,7 @@ function mapOrderRow(row) {
   return {
     orderId: row.order_id,
     userId: row.user_id || null,
+    userEmail: row.user_email || row.customer_email || null,
     soldBy: row.sold_by || "Urban Store",
     gstNumber: row.gst_number || "",
     customer: {
@@ -285,6 +286,20 @@ function generateOrderId() {
 }
 
 async function handleCreateOrder(request, env, reqUrl) {
+  // Enforce compulsory Better Auth session server-side
+  const authSession = await resolveAuthenticatedSession(request, env, reqUrl);
+  if (!authSession || !authSession.user || !authSession.user.id) {
+    return jsonResponse(
+      {
+        error: "Authentication required. Please sign in at /login before placing an order.",
+        code: "UNAUTHORIZED",
+      },
+      401
+    );
+  }
+  const userId = authSession.user.id;
+  const authEmail = String(authSession.user.email || "").trim().toLowerCase();
+
   let body;
   try {
     body = await request.json();
@@ -293,9 +308,10 @@ async function handleCreateOrder(request, env, reqUrl) {
   }
 
   const cust = body.customer || {};
-  const name = String(cust.name || body.fullName || "").trim();
+  const name = String(cust.name || body.fullName || authSession.user.name || "").trim();
   const phone = String(cust.phone || body.phone || "").trim().replace(/\D/g, "");
-  const email = String(cust.email || body.email || "").trim().toLowerCase();
+  const email = String(cust.email || body.email || authEmail || "").trim().toLowerCase();
+  const userEmail = authEmail || email;
   const address = String(cust.address || body.address || "").trim();
   const landmark = String(cust.landmark || body.landmark || "").trim();
   const pincode = String(cust.pincode || body.pincode || "").trim().replace(/\D/g, "");
@@ -440,9 +456,6 @@ async function handleCreateOrder(request, env, reqUrl) {
       : "Confirmed (UPI Selected)"
     : "Confirmed (Cash on Delivery)";
 
-  const authSession = await resolveAuthenticatedSession(request, env, reqUrl);
-  const userId = authSession?.user?.id || null;
-
   // Generate collision-free Order ID
   let orderId = generateOrderId();
   for (let attempt = 0; attempt < 5; attempt++) {
@@ -457,7 +470,7 @@ async function handleCreateOrder(request, env, reqUrl) {
   const txResults = await sql.transaction((txn) => [
     txn`
       INSERT INTO public.orders (
-        order_id, user_id, sold_by, gst_number,
+        order_id, user_id, user_email, sold_by, gst_number,
         customer_name, customer_phone, customer_email,
         shipping_address, landmark, city, state, pincode,
         items, subtotal, auto_bundle_discount, bundle_discount_total,
@@ -466,7 +479,7 @@ async function handleCreateOrder(request, env, reqUrl) {
         utr_number, status, attribution
       )
       VALUES (
-        ${orderId}, ${userId}, ${"Urban Store"}, ${String(body.gstNumber || "")},
+        ${orderId}, ${userId}, ${userEmail}, ${"Urban Store"}, ${String(body.gstNumber || "")},
         ${name}, ${phone}, ${email},
         ${address}, ${landmark}, ${city}, ${state}, ${pincode},
         ${itemsJson}::jsonb, ${saleTotal}, ${autoBundleDiscount}, ${bundleDiscountTotal},
@@ -495,7 +508,15 @@ async function handleCreateOrder(request, env, reqUrl) {
   return jsonResponse({ ok: true, order: mapOrderRow(savedOrderRow) }, 201);
 }
 
-async function handleGetOrderById(env, rawOrderId) {
+async function handleGetOrderById(request, env, reqUrl, rawOrderId) {
+  const authSession = await resolveAuthenticatedSession(request, env, reqUrl);
+  if (!authSession?.user?.id) {
+    return jsonResponse(
+      { error: "Authentication required to view order details.", code: "UNAUTHORIZED" },
+      401
+    );
+  }
+
   const cleanId = decodeURIComponent(String(rawOrderId || "")).trim().toUpperCase().replace(/^#/, "");
   if (!cleanId) {
     return jsonResponse({ error: "Order ID is required." }, 400);
@@ -504,10 +525,14 @@ async function handleGetOrderById(env, rawOrderId) {
   const rows = await sql`
     SELECT * FROM public.orders
     WHERE UPPER(order_id) = ${cleanId}
+      AND (
+        user_id = ${authSession.user.id}
+        OR LOWER(COALESCE(user_email, '')) = ${String(authSession.user.email || "").toLowerCase()}
+      )
     LIMIT 1
   `;
   if (rows.length === 0) {
-    return jsonResponse({ error: `Order '${cleanId}' was not found.` }, 404);
+    return jsonResponse({ error: `Order '${cleanId}' was not found for your account.` }, 404);
   }
   return jsonResponse({ order: mapOrderRow(rows[0]) });
 }
@@ -568,7 +593,7 @@ export default {
 
       if (pathname.startsWith("/api/orders/") && request.method === "GET") {
         const oid = pathname.slice("/api/orders/".length);
-        return await handleGetOrderById(env, oid);
+        return await handleGetOrderById(request, env, reqUrl, oid);
       }
 
       if (pathname.startsWith("/api/")) {

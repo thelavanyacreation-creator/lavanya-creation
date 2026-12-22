@@ -89,6 +89,11 @@
         headers: { Accept: "application/json" },
       });
       const data = await resp.json().catch(() => null);
+      if (resp.status === 401) {
+        const nextUrl = `/order-confirmed?orderId=${encodeURIComponent(urlOrderId)}`;
+        window.location.replace(`/login?next=${encodeURIComponent(nextUrl)}`);
+        return;
+      }
       if (resp.ok && data?.order) {
         order = data.order;
       } else {

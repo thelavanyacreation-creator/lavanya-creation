@@ -52,8 +52,11 @@ async function main() {
     console.warn("WARNING: Migration URL contains -pooler; preferring direct non-pooled host.");
   }
 
-  const sqlPath = path.join(rootDir, "migrations", "001_init_store.sql");
-  const migrationSql = fs.readFileSync(sqlPath, "utf8");
+  const migrationsDir = path.join(rootDir, "migrations");
+  const sqlFiles = fs
+    .readdirSync(migrationsDir)
+    .filter((f) => f.endsWith(".sql"))
+    .sort();
   const products = loadCatalogProducts();
 
   const client = new Client({ connectionString: directUrl });
@@ -61,7 +64,15 @@ async function main() {
 
   try {
     await client.query("BEGIN");
-    await client.query(migrationSql);
+    for (const file of sqlFiles) {
+      const sqlText = fs.readFileSync(path.join(migrationsDir, file), "utf8");
+      await client.query(sqlText);
+      await client.query(
+        `INSERT INTO public.schema_migrations (id) VALUES ($1) ON CONFLICT (id) DO NOTHING`,
+        [file]
+      );
+      console.log(`Applied migration: ${file}`);
+    }
 
     for (const p of products) {
       await client.query(
@@ -122,10 +133,6 @@ async function main() {
         ]
       );
     }
-
-    await client.query(
-      `INSERT INTO public.schema_migrations (id) VALUES ('001_init_store.sql') ON CONFLICT (id) DO NOTHING`
-    );
 
     await client.query("COMMIT");
 

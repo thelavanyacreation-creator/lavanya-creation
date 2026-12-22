@@ -187,6 +187,15 @@
       renderFullCart();
     });
 
+    $("#cartProceedBtn")?.addEventListener("click", async (e) => {
+      e.preventDefault();
+      if (S.loadCart().length === 0) {
+        S.showToast("Your bag is empty.");
+        return;
+      }
+      await S.proceedToCheckout("/checkout");
+    });
+
     window.addEventListener("lavanya:cart-changed", renderFullCart);
   }
 

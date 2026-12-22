@@ -112,12 +112,34 @@
 
   function redirectIfRequested() {
     const params = new URLSearchParams(window.location.search);
-    const next = params.get("redirect");
-    if (next && /^[a-zA-Z0-9_-]+\.html(\?.*)?$/.test(next)) {
+    const next = (params.get("next") || params.get("redirect") || "").trim();
+    if (next && next.startsWith("/") && !next.startsWith("//")) {
       window.location.href = next;
       return true;
     }
+    if (next && /^[a-zA-Z0-9_-]+(\.html)?(\?.*)?$/.test(next)) {
+      window.location.href = next.startsWith("/") ? next : `/${next}`;
+      return true;
+    }
     return false;
+  }
+
+  async function redeemVerifierOnAccount() {
+    const url = new URL(window.location.href);
+    const verifier = url.searchParams.get("neon_auth_session_verifier");
+    if (!verifier) return null;
+    try {
+      const resp = await fetch(`/api/auth/get-session?neon_auth_session_verifier=${encodeURIComponent(verifier)}`, {
+        method: "GET",
+        credentials: "include",
+        headers: { Accept: "application/json" },
+      });
+      const data = await resp.json().catch(() => null);
+      url.searchParams.delete("neon_auth_session_verifier");
+      window.history.replaceState({}, "", url.pathname + url.search);
+      if (resp.ok && data?.user) return data;
+    } catch {}
+    return null;
   }
 
   async function bootAccount() {
@@ -128,6 +150,37 @@
 
     $("#tabSignInBtn")?.addEventListener("click", () => setActiveTab("signin"));
     $("#tabSignUpBtn")?.addEventListener("click", () => setActiveTab("signup"));
+
+    $("#accountGoogleSignInBtn")?.addEventListener("click", async () => {
+      showAuthError("");
+      const btn = $("#accountGoogleSignInBtn");
+      const span = btn.querySelector("span");
+      btn.disabled = true;
+      if (span) span.textContent = "Redirecting to Google...";
+      try {
+        const nextRaw = (params.get("next") || params.get("redirect") || "/account.html").trim();
+        const safeNext = nextRaw.startsWith("/") ? nextRaw : `/${nextRaw}`;
+        const callbackURL = `${window.location.origin}/login?next=${encodeURIComponent(safeNext)}`;
+        const resp = await fetch("/api/auth/sign-in/social", {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify({ provider: "google", callbackURL }),
+        });
+        const data = await resp.json().catch(() => null);
+        if (!resp.ok || !data?.url) {
+          showAuthError(extractErrorMessage(data, `Google sign-in failed (HTTP ${resp.status}).`));
+          btn.disabled = false;
+          if (span) span.textContent = "Continue with Google";
+          return;
+        }
+        window.location.href = data.url;
+      } catch (err) {
+        showAuthError(`Google sign-in failed: ${err?.message || "network error"}`);
+        btn.disabled = false;
+        if (span) span.textContent = "Continue with Google";
+      }
+    });
 
     $("#signInForm")?.addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -245,9 +298,17 @@
       }
     });
 
-    const sessionData = S?.fetchAuthSession ? await S.fetchAuthSession() : { user: null };
+    const verifiedOAuth = await redeemVerifierOnAccount();
+    const sessionData = verifiedOAuth?.user
+      ? verifiedOAuth
+      : S?.fetchAuthSession
+      ? await S.fetchAuthSession()
+      : { user: null };
     if (sessionData && sessionData.user) {
-      renderSignedIn(sessionData.user);
+      if (S?.syncAuthHeaderUI) await S.syncAuthHeaderUI();
+      if (!redirectIfRequested()) {
+        renderSignedIn(sessionData.user);
+      }
     } else {
       renderSignedOut();
     }

@@ -707,13 +707,17 @@
                 .join("")}
             </nav>
 
-            <a href="account.html" class="account-trigger" id="headerAccountLink" aria-label="Account and Sign In">
+            <a href="login.html" class="account-trigger" id="headerAccountLink" aria-label="Customer Sign In or My Account">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
                 <circle cx="12" cy="7" r="4"></circle>
               </svg>
-              <span class="account-label" id="headerAccountLabel">Sign In</span>
+              <span class="account-label" id="headerAccountLabel">Login</span>
             </a>
+
+            <button type="button" class="header-logout-btn" id="headerLogoutBtn" style="display:none;" aria-label="Log out">
+              Logout
+            </button>
 
             <a href="wishlist.html" class="wishlist-trigger" aria-label="View saved wishlist items">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -752,10 +756,13 @@
 
         <nav class="mobile-drawer-links" aria-label="Mobile navigation">
           ${navItems.map((item) => `<a href="${item.href}"><span>${item.label}</span><span>→</span></a>`).join("")}
-          <a href="account.html" id="mobileAccountLink"><span>👤 Account / Sign In</span><span>→</span></a>
+          <a href="login.html" id="mobileAccountLink"><span>🔑 Login / Create Account</span><span>→</span></a>
+          <button type="button" id="mobileLogoutBtn" style="display:none; width:100%; justify-content:space-between; align-items:center; padding:12px 14px; border-radius:12px; border:1px solid #e6a3a3; background:#fdecec; color:#8f1d1d; font-family:var(--font-sans); font-size:14px; font-weight:700; cursor:pointer;">
+            <span>Sign Out</span><span>→</span>
+          </button>
           <a href="cart.html"><span>🛒 Shopping Bag</span><span>→</span></a>
           <a href="wishlist.html"><span>♥ My Wishlist</span><span>→</span></a>
-          <a href="checkout.html"><span>⚡ Secure Checkout</span><span>→</span></a>
+          <a href="checkout.html" data-checkout-gate="true"><span>⚡ Secure Checkout</span><span>→</span></a>
         </nav>
 
         <div class="mobile-drawer-foot">
@@ -1114,13 +1121,18 @@
             <button type="button" class="btn btn-plum" data-action="qv-add-cart" data-id="${escapeHtml(p.id)}" ${!p.inStock ? "disabled" : ""}>
               ${p.inStock ? "Add to Cart" : "Sold Out"}
             </button>
+            <button type="button" class="btn btn-rosegold" data-action="qv-buy-now" data-id="${escapeHtml(p.id)}" ${!p.inStock ? "disabled" : ""}>
+              ${p.inStock ? "⚡ Buy Now" : "Sold Out"}
+            </button>
+          </div>
+          <div class="qv-cta-row">
             <button type="button" class="btn btn-outline-plum" data-action="toggle-wishlist" data-wishlist-id="${escapeHtml(p.id)}" data-id="${escapeHtml(p.id)}">
               ${wishlisted ? "♥ Saved" : "♡ Wishlist"}
             </button>
+            <a href="product.html?id=${encodeURIComponent(p.id)}" class="btn btn-outline-plum" style="justify-content:center; text-decoration:none;">
+              Full Details →
+            </a>
           </div>
-          <a href="product.html?id=${encodeURIComponent(p.id)}" class="btn btn-rosegold" style="justify-content:center; text-decoration:none;">
-            View Full Product Page →
-          </a>
         </div>
       </div>
     `;
@@ -1258,11 +1270,24 @@
       renderCart();
     });
 
-    $("#checkoutBtn")?.addEventListener("click", (e) => {
+    $("#checkoutBtn")?.addEventListener("click", async (e) => {
+      e.preventDefault();
       if (loadCart().length === 0) {
-        e.preventDefault();
         showToast("Your shopping bag is empty! Add a piece first.");
+        return;
       }
+      await proceedToCheckout("/checkout");
+    });
+
+    $("#headerLogoutBtn")?.addEventListener("click", performLogout);
+    $("#mobileLogoutBtn")?.addEventListener("click", performLogout);
+
+    document.querySelectorAll('[data-checkout-gate="true"]').forEach((el) => {
+      el.addEventListener("click", async (e) => {
+        e.preventDefault();
+        closeMobileDrawer();
+        await proceedToCheckout("/checkout");
+      });
     });
 
     document.addEventListener("keydown", (e) => {
@@ -1320,6 +1345,13 @@
           openCartDrawer();
           break;
 
+        case "qv-buy-now":
+          if (addToCart(id, 1, false)) {
+            closeQuickView();
+            proceedToCheckout("/checkout");
+          }
+          break;
+
         case "cart-inc":
           updateCartQty(key, 1);
           break;
@@ -1350,28 +1382,74 @@
     }
   }
 
+  async function proceedToCheckout(nextPath = "/checkout") {
+    const data = await fetchAuthSession();
+    if (data && data.user) {
+      window.location.href = nextPath;
+      return true;
+    }
+    showToast("Please sign in to proceed to checkout — your bag items stay saved!");
+    window.location.href = `/login?next=${encodeURIComponent(nextPath)}`;
+    return false;
+  }
+
+  async function performLogout() {
+    try {
+      await fetch("/api/auth/sign-out", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({}),
+      });
+    } catch {}
+    await syncAuthHeaderUI();
+    showToast("Logged out successfully.");
+    const path = window.location.pathname.toLowerCase();
+    if (path.includes("checkout")) {
+      window.location.replace("/login?next=/checkout");
+    } else if (path.includes("account")) {
+      window.location.reload();
+    }
+  }
+
   async function syncAuthHeaderUI() {
     const data = await fetchAuthSession();
     const user = data && data.user ? data.user : null;
     const link = $("#headerAccountLink");
     const label = $("#headerAccountLabel");
+    const logoutBtn = $("#headerLogoutBtn");
     const mob = $("#mobileAccountLink");
+    const mobLogout = $("#mobileLogoutBtn");
+
     if (user && link && label) {
       const firstName = String(user.name || user.email || "Account").trim().split(/\s+/)[0];
-      label.textContent = firstName;
+      link.href = "account.html";
+      label.textContent = `My Account (${firstName})`;
       link.classList.add("signed-in");
       link.title = `Signed in as ${user.email || firstName}`;
+      if (logoutBtn) logoutBtn.style.display = "inline-flex";
     } else if (link && label) {
-      label.textContent = "Sign In";
+      link.href = "login.html";
+      label.textContent = "Login";
       link.classList.remove("signed-in");
+      link.title = "Sign in or create an account";
+      if (logoutBtn) logoutBtn.style.display = "none";
     }
+
     if (mob) {
       const first = mob.querySelector("span");
-      if (first) {
-        first.textContent = user
-          ? `👤 My Account (${String(user.name || user.email).trim().split(/\s+/)[0]})`
-          : "👤 Account / Sign In";
+      if (user) {
+        mob.href = "account.html";
+        if (first) {
+          first.textContent = `👤 My Account (${String(user.name || user.email).trim().split(/\s+/)[0]})`;
+        }
+      } else {
+        mob.href = "login.html";
+        if (first) first.textContent = "🔑 Login / Create Account";
       }
+    }
+    if (mobLogout) {
+      mobLogout.style.display = user ? "flex" : "none";
     }
     return data;
   }
@@ -1425,6 +1503,8 @@
     saveOrderToHistory,
     findOrderById,
     fetchAuthSession,
+    proceedToCheckout,
+    performLogout,
     syncAuthHeaderUI,
     syncProductsFromApi,
     renderCart,

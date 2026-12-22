@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Customer Sign In — Lavanya Creation | Urban Store</title>
+  <meta name="description" content="Sign in with Google or Email &amp; Password to complete checkout at Lavanya Creation (Owned &amp; Operated by Urban Store)." />
+  <meta name="robots" content="noindex, follow" />
+  <link rel="canonical" href="https://lavanyacreations.in/login.html" />
+  <link rel="icon" type="image/webp" sizes="192x192" href="images/favicon.webp" />
+  <link rel="icon" type="image/png" sizes="32x32" href="images/favicon-32.png" />
+
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="en_IN" />
+  <meta property="og:site_name" content="Lavanya Creation" />
+  <meta property="og:url" content="https://lavanyacreations.in/login.html" />
+  <meta property="og:title" content="Sign In or Create Account — Lavanya Creation | Urban Store" />
+  <meta property="og:description" content="Continue with Google or Email &amp; Password to unlock fast, secure checkout." />
+  <meta property="og:image" content="https://lavanyacreations.in/images/og-cover.jpg" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    "name": "Lavanya Creation",
+    "legalName": "Urban Store",
+    "url": "https://lavanyacreations.in",
+    "logo": "https://lavanyacreations.in/images/logo.png",
+    "email": "thelavanyacreation@gmail.com",
+    "sameAs": ["https://instagram.com/official_lavanya_creation"]
+  }
+  </script>
+</head>
+<body>
+  <div id="sharedHeaderMount"></div>
+
+  <main>
+    <section class="page-hero" style="padding:42px 0 32px;">
+      <div class="container">
+        <span class="page-kicker">Lavanya Creation • Express Member Gate</span>
+        <h1 class="page-title" style="margin-bottom:8px;">Sign In to Continue</h1>
+        <p class="page-subtitle">
+          1-tap Google login or Email &amp; Password keeps your jewellery orders linked safely to your account.
+        </p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div id="loginLoadingCard" class="auth-shell">
+          <div class="auth-card" style="text-align:center;">
+            <p id="loginLoadingText" style="margin:0; color:var(--ink-secondary); font-weight:600;">
+              Checking your sign-in session...
+            </p>
+          </div>
+        </div>
+
+        <div id="loginCardShell" class="auth-shell" style="display:none;">
+          <div class="auth-card">
+            <div id="loginBagNotice" class="login-bag-notice" style="display:none;"></div>
+            <div id="loginErrorBanner" class="api-error-banner" role="alert" style="display:none;"></div>
+
+            <!-- Prominent Continue with Google CTA -->
+            <button type="button" class="btn-google-oauth" id="googleSignInBtn">
+              <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+                <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/>
+                <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"/>
+                <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/>
+                <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/>
+              </svg>
+              <span>Continue with Google</span>
+            </button>
+
+            <div class="auth-divider">or continue with email</div>
+
+            <!-- Email / Password Sign-In & Sign-Up Toggle -->
+            <div class="auth-tabs" role="tablist" aria-label="Email authentication mode">
+              <button type="button" class="auth-tab-btn active" id="loginTabSignIn" role="tab" aria-selected="true">Sign In</button>
+              <button type="button" class="auth-tab-btn" id="loginTabSignUp" role="tab" aria-selected="false">Create Account</button>
+            </div>
+
+            <form id="loginEmailForm" novalidate>
+              <div class="form-grid">
+                <div class="form-group full">
+                  <label for="loginEmail">Email Address <span class="required">*</span></label>
+                  <input type="email" id="loginEmail" required autocomplete="email" placeholder="you@example.com" />
+                </div>
+                <div class="form-group full">
+                  <label for="loginPassword">Password <span class="required">*</span></label>
+                  <input type="password" id="loginPassword" required autocomplete="current-password" placeholder="Enter your password" />
+                </div>
+              </div>
+              <button type="submit" class="btn btn-plum btn-block" id="loginEmailBtn" style="margin-top:18px;">
+                Sign In &amp; Continue →
+              </button>
+            </form>
+
+            <form id="signupEmailForm" style="display:none;" novalidate>
+              <div class="form-grid">
+                <div class="form-group full">
+                  <label for="signupName">Full Name <span class="required">*</span></label>
+                  <input type="text" id="signupName" required autocomplete="name" placeholder="e.g. Priyadarshini Mukherjee" />
+                </div>
+                <div class="form-group full">
+                  <label for="signupEmail">Email Address <span class="required">*</span></label>
+                  <input type="email" id="signupEmail" required autocomplete="email" placeholder="you@example.com" />
+                </div>
+                <div class="form-group full">
+                  <label for="signupPassword">Create Password <span class="required">*</span></label>
+                  <input type="password" id="signupPassword" required minlength="8" autocomplete="new-password" placeholder="Minimum 8 characters" />
+                </div>
+              </div>
+              <button type="submit" class="btn btn-plum btn-block" id="signupEmailBtn" style="margin-top:18px;">
+                Create Account &amp; Continue →
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="sharedFooterMount"></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/products.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/login.js"></script>
+</body>
+</html>

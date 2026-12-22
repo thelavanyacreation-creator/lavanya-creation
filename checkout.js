@@ -306,6 +306,11 @@
         });
 
         const data = await resp.json().catch(() => null);
+        if (resp.status === 401) {
+          showToast("Your login session expired. Sign in to complete checkout — your cart is saved!");
+          window.location.replace("/login?next=/checkout");
+          return;
+        }
         if (!resp.ok || !data?.order) {
           const errMsg = data?.error || data?.message || `Server returned HTTP ${resp.status}. Order was NOT placed.`;
           showApiError(errMsg);
@@ -336,33 +341,48 @@
     });
   }
 
-  async function hydrateAuthPrefill() {
-    if (!S?.fetchAuthSession) return;
-    const data = await S.fetchAuthSession();
+  function applyAuthenticatedCheckoutUser(user) {
+    const nameInp = $("#custFullName");
+    const emailInp = $("#custEmail");
+    if (nameInp && !nameInp.value.trim() && user.name) nameInp.value = user.name;
+    if (emailInp && !emailInp.value.trim() && user.email) emailInp.value = user.email;
+
     const banner = $("#checkoutAuthBanner");
-    if (data && data.user) {
-      const nameInp = $("#custFullName");
-      const emailInp = $("#custEmail");
-      if (nameInp && !nameInp.value.trim() && data.user.name) nameInp.value = data.user.name;
-      if (emailInp && !emailInp.value.trim() && data.user.email) emailInp.value = data.user.email;
-      if (banner) {
-        banner.innerHTML = `<span>Signed in as <strong>${S.escapeHtml(data.user.email || data.user.name)}</strong> — your order will be saved to your Neon account.</span><a href="account.html">Manage Account</a>`;
-      }
+    if (banner) {
+      banner.innerHTML = `
+        <span>Signed in as <strong>${S.escapeHtml(user.name || "")} (${S.escapeHtml(user.email || "")})</strong> — required 10-digit mobile number below is for courier &amp; COD confirmation.</span>
+        <button type="button" id="checkoutSwitchAccountBtn" class="btn btn-outline-plum btn-sm" style="padding:5px 12px; font-size:12px;">Switch Account</button>
+      `;
+      $("#checkoutSwitchAccountBtn")?.addEventListener("click", async () => {
+        if (S?.performLogout) await S.performLogout();
+      });
     }
   }
 
-  function init() {
+  async function init() {
+    // 1. Compulsory Login Gate before checkout (preserves cart in localStorage)
+    const authGate = $("#checkoutAuthChecking");
+    const sess = S?.fetchAuthSession ? await S.fetchAuthSession() : { user: null };
+    if (!sess || !sess.user) {
+      window.location.replace("/login?next=/checkout");
+      return;
+    }
+
+    if (authGate) authGate.style.display = "none";
+
+    // 2. Empty cart check after auth passes
     if (getCart().length === 0) {
       $("#checkoutEmptyState").style.display = "block";
       $("#checkoutGrid").style.display = "none";
       return;
     }
 
+    $("#checkoutGrid").style.display = "grid";
     renderOrderSummary();
     setupPaymentMethodTabs();
     setupCouponHandlers();
     setupFormValidation();
-    hydrateAuthPrefill();
+    applyAuthenticatedCheckoutUser(sess.user);
     window.addEventListener("lavanya:cart-changed", renderOrderSummary);
   }
 

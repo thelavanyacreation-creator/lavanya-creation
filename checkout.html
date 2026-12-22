@@ -53,6 +53,13 @@
         <span class="current">Secure Checkout</span>
       </nav>
 
+      <!-- Checking Login Gate State -->
+      <div class="checkout-empty-state" id="checkoutAuthChecking" style="display:block;">
+        <div class="empty-icon-wrap">🔐</div>
+        <h2>Checking Sign-In Session...</h2>
+        <p>Confirming your Lavanya Creation account before loading secure checkout.</p>
+      </div>
+
       <!-- Empty Cart State -->
       <div class="checkout-empty-state" id="checkoutEmptyState" style="display:none;">
         <div class="empty-icon-wrap">🛍️</div>
@@ -62,7 +69,7 @@
       </div>
 
       <!-- Checkout Content Grid -->
-      <div class="checkout-grid" id="checkoutGrid">
+      <div class="checkout-grid" id="checkoutGrid" style="display:none;">
 
         <!-- Left Column: Shipping & Payment -->
         <section class="checkout-form-column" aria-labelledby="shippingHeading">
@@ -79,8 +86,8 @@
               </div>
 
               <div class="checkout-auth-banner" id="checkoutAuthBanner">
-                <span>Want to link this order to your Neon Auth account?</span>
-                <a href="account.html?redirect=checkout.html">Sign In / Create Account →</a>
+                <span>Checking your signed-in account...</span>
+                <a href="login.html?next=/checkout">Login / Switch Account →</a>
               </div>
 
               <div class="form-grid">

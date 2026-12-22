@@ -190,6 +190,11 @@
               `Packed &amp; inspected at our Kolkata studio for 24–48 hr dispatch.`;
             receiptLink.href = `order-confirmed.html?orderId=${encodeURIComponent(matched.orderId)}`;
             receiptLink.style.display = "inline-flex";
+          } else if (resp.status === 401) {
+            document.getElementById("trackStatusPill").textContent = "Sign In Required";
+            document.getElementById("trackOrderDateLabel").textContent = "";
+            document.getElementById("trackResultDesc").innerHTML =
+              `Please sign in to inspect order details securely.<br><a href="login.html?next=/track-order" class="btn btn-plum btn-sm" style="margin-top:10px;">Sign In to View Order →</a>`;
           } else {
             document.getElementById("trackStatusPill").textContent = "Not Found";
             document.getElementById("trackOrderDateLabel").textContent = "";

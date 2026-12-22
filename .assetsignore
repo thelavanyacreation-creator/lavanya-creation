@@ -19,10 +19,12 @@ Model(Lavanya Girl)/**
 .wrangler
 .wrangler/**
 .env
-.env.*
-.dev.vars
-.dev.vars.*
+.env*
+.dev.vars*
 .neon
+images/model-face-original.png
+images/model-brand-face-opt.jpg
+images/model-brand-face.jpg
 .gitignore
 .assetsignore
 neon.ts
