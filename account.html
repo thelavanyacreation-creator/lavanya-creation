@@ -21,7 +21,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/styles.css?v=20261222" />
+  <link rel="stylesheet" href="css/styles.css?v=20261222b" />
 
   <script type="application/ld+json">
   {
@@ -119,6 +119,55 @@
                 Create Neon Account →
               </button>
             </form>
+
+            <div id="acctVerifyHintRow" class="auth-inline-link-row">
+              <button type="button" class="btn-link-muted" id="acctOpenOtpVerifyBtn">
+                Need to verify your email with a 6-digit OTP code?
+              </button>
+            </div>
+
+            <!-- 6-Digit Email OTP Verification Panel (Signed-Out Flow) -->
+            <div id="acctOtpVerifyPanel" class="otp-verify-box" style="display:none;">
+              <div id="authApiSuccessBanner" class="api-success-banner" role="status" style="display:none;"></div>
+              <div class="otp-verify-head">
+                <span class="free-ship-micro" style="margin-bottom:8px;">✓ 6-Digit Neon Email Verification</span>
+                <h3>Verify Your Email Address</h3>
+                <p>
+                  Enter the 6-digit verification code sent to <strong id="acctOtpTargetEmailText"></strong> (valid 5 minutes; check Inbox &amp; Spam).
+                </p>
+              </div>
+              <form id="acctOtpVerifyForm" novalidate>
+                <div class="form-grid">
+                  <div class="form-group full" id="acctOtpEmailFieldWrap" style="display:none;">
+                    <label for="acctOtpEmailInput">Account Email Address <span class="required">*</span></label>
+                    <input type="email" id="acctOtpEmailInput" autocomplete="email" placeholder="priya@example.com" />
+                  </div>
+                  <div class="form-group full">
+                    <label for="acctOtpCodeInput">6-Digit Verification Code <span class="required">*</span></label>
+                    <input
+                      type="text"
+                      id="acctOtpCodeInput"
+                      class="otp-code-input"
+                      inputmode="numeric"
+                      autocomplete="one-time-code"
+                      maxlength="8"
+                      placeholder="••••••"
+                    />
+                  </div>
+                </div>
+                <button type="submit" class="btn btn-plum btn-block" id="acctOtpVerifySubmitBtn" style="margin-top:16px;">
+                  Verify Code &amp; Sign In →
+                </button>
+              </form>
+              <div class="otp-actions-row">
+                <button type="button" class="btn btn-outline-plum btn-sm" id="acctOtpResendBtn">
+                  Resend Code
+                </button>
+                <button type="button" class="btn-link-muted" id="acctOtpBackBtn">
+                  ← Back to Sign In / Sign Up
+                </button>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -130,11 +179,49 @@
                 <span class="free-ship-micro" style="margin-bottom:8px;">✓ Verified Neon Auth Session</span>
                 <h2 id="profileNameHeading" style="font-family:var(--font-serif); font-size:30px; color:var(--plum-deep); margin:0 0 4px;">Welcome</h2>
                 <p id="profileEmailText" style="margin:0; font-size:14px; color:var(--ink-secondary);"></p>
+                <div id="profileEmailStatusPill"></div>
               </div>
               <div style="display:flex; flex-wrap:wrap; gap:10px;">
                 <a href="checkout.html" class="btn btn-rosegold btn-sm" id="accountContinueCheckoutBtn">Proceed to Checkout →</a>
                 <button type="button" class="btn btn-outline-plum btn-sm" id="signOutBtn">Sign Out</button>
               </div>
+            </div>
+
+            <!-- Optional / Unverified Email 6-Digit OTP Verification Widget -->
+            <div id="dashEmailVerifyBox" class="account-verify-callout" style="display:none;">
+              <div id="dashVerifyErrorBanner" class="api-error-banner" role="alert" style="display:none;"></div>
+              <div id="dashVerifySuccessBanner" class="api-success-banner" role="status" style="display:none;"></div>
+              <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px;">
+                <div>
+                  <strong style="color:var(--plum-deep); font-size:14.5px; display:block;">Confirm Your Email Address via 6-Digit OTP</strong>
+                  <span style="font-size:13px; color:var(--ink-secondary);">
+                    Your account works immediately today; optionally verify <span id="dashVerifyEmailLabel"></span> anytime with a Neon Auth code.
+                  </span>
+                </div>
+                <button type="button" class="btn btn-outline-plum btn-sm" id="dashSendOtpBtn">
+                  Send Verification Code
+                </button>
+              </div>
+              <form id="dashVerifyOtpForm" style="display:none; margin-top:14px;" novalidate>
+                <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+                  <input
+                    type="text"
+                    id="dashOtpCodeInput"
+                    class="otp-code-input"
+                    style="max-width:190px; padding:10px 12px; font-size:18px !important;"
+                    inputmode="numeric"
+                    autocomplete="one-time-code"
+                    maxlength="8"
+                    placeholder="6-digit code"
+                  />
+                  <button type="submit" class="btn btn-plum btn-sm" id="dashVerifyOtpSubmitBtn">
+                    Verify Code →
+                  </button>
+                  <button type="button" class="btn btn-outline-plum btn-sm" id="dashResendOtpBtn">
+                    Resend Code
+                  </button>
+                </div>
+              </form>
             </div>
           </div>
 
@@ -160,7 +247,7 @@
 
   <script src="js/config.js?v=20261222"></script>
   <script src="js/products.js?v=20261222"></script>
-  <script src="js/store.js?v=20261222"></script>
-  <script src="js/account.js?v=20261222"></script>
+  <script src="js/store.js?v=20261222b"></script>
+  <script src="js/account.js?v=20261222b"></script>
 </body>
 </html>

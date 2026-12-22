@@ -21,7 +21,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/styles.css?v=20261222" />
+  <link rel="stylesheet" href="css/styles.css?v=20261222b" />
 
   <script type="application/ld+json">
   {
@@ -119,6 +119,55 @@
                 Create Account &amp; Continue →
               </button>
             </form>
+
+            <div id="loginVerifyHintRow" class="auth-inline-link-row">
+              <button type="button" class="btn-link-muted" id="openOtpVerifyBtn">
+                Need to verify your email with a 6-digit OTP code?
+              </button>
+            </div>
+
+            <!-- 6-Digit Email OTP Verification Panel (Neon Better Auth emailOtp) -->
+            <div id="otpVerifyPanel" class="otp-verify-box" style="display:none;">
+              <div id="loginSuccessBanner" class="api-success-banner" role="status" style="display:none;"></div>
+              <div class="otp-verify-head">
+                <span class="free-ship-micro" style="margin-bottom:8px;">✓ 6-Digit Neon Email Verification</span>
+                <h2>Verify Your Email Address</h2>
+                <p id="otpTargetSubtitle">
+                  Enter the 6-digit verification code sent to <strong id="otpTargetEmailText"></strong>. Check Inbox &amp; Spam (valid 5 minutes).
+                </p>
+              </div>
+              <form id="otpVerifyForm" novalidate>
+                <div class="form-grid">
+                  <div class="form-group full" id="otpEmailFieldWrap" style="display:none;">
+                    <label for="otpEmailInput">Account Email Address <span class="required">*</span></label>
+                    <input type="email" id="otpEmailInput" autocomplete="email" placeholder="you@example.com" />
+                  </div>
+                  <div class="form-group full">
+                    <label for="otpCodeInput">6-Digit Verification Code <span class="required">*</span></label>
+                    <input
+                      type="text"
+                      id="otpCodeInput"
+                      class="otp-code-input"
+                      inputmode="numeric"
+                      autocomplete="one-time-code"
+                      maxlength="8"
+                      placeholder="••••••"
+                    />
+                  </div>
+                </div>
+                <button type="submit" class="btn btn-plum btn-block" id="otpVerifySubmitBtn" style="margin-top:16px;">
+                  Verify Code &amp; Continue →
+                </button>
+              </form>
+              <div class="otp-actions-row">
+                <button type="button" class="btn btn-outline-plum btn-sm" id="otpResendBtn">
+                  Resend Code
+                </button>
+                <button type="button" class="btn-link-muted" id="otpBackBtn">
+                  ← Back to Sign In / Sign Up
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -129,7 +178,7 @@
 
   <script src="js/config.js?v=20261222"></script>
   <script src="js/products.js?v=20261222"></script>
-  <script src="js/store.js?v=20261222"></script>
-  <script src="js/login.js?v=20261222"></script>
+  <script src="js/store.js?v=20261222b"></script>
+  <script src="js/login.js?v=20261222b"></script>
 </body>
 </html>

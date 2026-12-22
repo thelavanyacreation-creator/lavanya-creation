@@ -1471,6 +1471,103 @@
     return null;
   }
 
+  function extractAuthError(data, status, fallbackMsg) {
+    const code = String(data?.code || data?.error?.code || "").toUpperCase();
+    const rawMsg =
+      (typeof data?.message === "string" && data.message) ||
+      (typeof data?.error === "string" && data.error) ||
+      (typeof data?.error?.message === "string" && data.error.message) ||
+      "";
+    if (status === 429 || code.includes("RATE_LIMIT")) {
+      return {
+        code: code || "RATE_LIMITED",
+        message: rawMsg || "Too many requests right now. Please wait 60 seconds and try again.",
+      };
+    }
+    if (code === "EMAIL_NOT_VERIFIED") {
+      return {
+        code,
+        message: rawMsg || "Please verify your email address with the 6-digit OTP code before signing in.",
+      };
+    }
+    if (code === "INVALID_OTP") {
+      return {
+        code,
+        message: "Invalid 6-digit verification code. Please check the email and try again.",
+      };
+    }
+    if (code === "OTP_EXPIRED") {
+      return {
+        code,
+        message: "Your verification code has expired (codes last 5 minutes). Click Resend Code for a fresh OTP.",
+      };
+    }
+    if (code === "TOO_MANY_ATTEMPTS") {
+      return {
+        code,
+        message: "Too many incorrect attempts for this code. Click Resend Code to request a new 6-digit OTP.",
+      };
+    }
+    return {
+      code: code || (status ? `HTTP_${status}` : "NETWORK_ERROR"),
+      message: rawMsg || fallbackMsg || (status ? `Request failed (HTTP ${status}).` : "Network error reaching authentication service."),
+    };
+  }
+
+  async function postAuthJson(endpoint, payload) {
+    try {
+      const resp = await fetch(`/api/auth/${String(endpoint || "").replace(/^\/+/, "")}`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify(payload || {}),
+      });
+      const text = await resp.text();
+      let data = null;
+      try {
+        data = text ? JSON.parse(text) : null;
+      } catch {}
+      if (!resp.ok) {
+        const snippet = !data && text ? text.replace(/<[^>]+>/g, " ").trim().slice(0, 140) : "";
+        return {
+          data: null,
+          status: resp.status,
+          error: extractAuthError(data, resp.status, snippet || `Authentication request failed (HTTP ${resp.status}).`),
+        };
+      }
+      return { data, status: resp.status, error: null };
+    } catch (err) {
+      return {
+        data: null,
+        status: 0,
+        error: {
+          code: "NETWORK_ERROR",
+          message: `Network error contacting /api/auth/${String(endpoint || "").replace(/^\/+/, "")}: ${err?.message || "unavailable"}`,
+        },
+      };
+    }
+  }
+
+  // Matches Neon SDK authClient surface while routing through our Worker /api/auth/* proxy
+  const authClient = {
+    signUp: {
+      email: ({ name, email, password }) =>
+        postAuthJson("sign-up/email", { name, email, password }),
+    },
+    signIn: {
+      email: ({ email, password }) =>
+        postAuthJson("sign-in/email", { email, password }),
+    },
+    emailOtp: {
+      sendVerificationOtp: ({ email, type = "email-verification" }) =>
+        postAuthJson("email-otp/send-verification-otp", { email, type }),
+      verifyEmail: ({ email, otp }) =>
+        postAuthJson("email-otp/verify-email", { email, otp }),
+    },
+    sendVerificationEmail: ({ email, callbackURL }) =>
+      postAuthJson("send-verification-email", { email, callbackURL }),
+  };
+
   // Expose unified store API
   window.LavanyaStore = {
     formatINR,
@@ -1507,6 +1604,8 @@
     performLogout,
     syncAuthHeaderUI,
     syncProductsFromApi,
+    extractAuthError,
+    authClient,
     renderCart,
     openCartDrawer,
     closeCartDrawer,

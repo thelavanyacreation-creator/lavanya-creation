@@ -166,6 +166,213 @@
       }
     });
 
+    let pendingOtpEmail = "";
+    let pendingOtpPassword = "";
+    let pendingOtpManualEmail = false;
+    let resendCooldownTimer = null;
+
+    function showSuccess(msg) {
+      const banner = $("#loginSuccessBanner");
+      if (!banner) return;
+      if (!msg) {
+        banner.style.display = "none";
+        banner.textContent = "";
+        return;
+      }
+      banner.style.display = "block";
+      banner.textContent = msg;
+    }
+
+    function setAuthCardsVisible(showForms) {
+      const card = $("#loginFormCard .auth-card");
+      if (!card) return;
+      const gBtn = $("#googleSignInBtn");
+      const divider = card.querySelector(".auth-divider");
+      const tabs = card.querySelector(".auth-tabs");
+      const hintRow = $("#loginVerifyHintRow");
+      if (gBtn) gBtn.style.display = showForms ? "flex" : "none";
+      if (divider) divider.style.display = showForms ? "flex" : "none";
+      if (tabs) tabs.style.display = showForms ? "grid" : "none";
+      if (hintRow) hintRow.style.display = showForms ? "block" : "none";
+      if (!showForms) {
+        if ($("#loginEmailForm")) $("#loginEmailForm").style.display = "none";
+        if ($("#signupEmailForm")) $("#signupEmailForm").style.display = "none";
+      } else {
+        const activeTab = tabs?.querySelector(".auth-tab-btn.active");
+        const isSignup = activeTab?.id?.toLowerCase().includes("signup");
+        if ($("#loginEmailForm")) $("#loginEmailForm").style.display = isSignup ? "none" : "block";
+        if ($("#signupEmailForm")) $("#signupEmailForm").style.display = isSignup ? "block" : "none";
+      }
+    }
+
+    function startResendCooldown(btn, defaultLabel = "Resend Code") {
+      if (!btn) return;
+      if (resendCooldownTimer) {
+        clearInterval(resendCooldownTimer);
+        resendCooldownTimer = null;
+      }
+      let secs = 30;
+      btn.disabled = true;
+      btn.textContent = `${defaultLabel} (${secs}s)`;
+      resendCooldownTimer = setInterval(() => {
+        secs -= 1;
+        if (secs <= 0) {
+          clearInterval(resendCooldownTimer);
+          resendCooldownTimer = null;
+          btn.disabled = false;
+          btn.textContent = defaultLabel;
+        } else {
+          btn.textContent = `${defaultLabel} (${secs}s)`;
+        }
+      }, 1000);
+    }
+
+    function enterOtpStep({ email = "", password = "", successMsg = "", editableEmail = false }) {
+      showError("");
+      pendingOtpEmail = (email || "").trim();
+      pendingOtpPassword = password || "";
+      pendingOtpManualEmail = Boolean(editableEmail);
+      setAuthCardsVisible(false);
+
+      const panel = $("#otpVerifyPanel");
+      if (panel) panel.style.display = "block";
+
+      const emailWrap = $("#otpEmailFieldWrap");
+      const emailInput = $("#otpEmailInput");
+      const targetText = $("#otpTargetEmailText");
+      const resendBtn = $("#otpResendBtn");
+
+      if (emailWrap) emailWrap.style.display = editableEmail ? "block" : "none";
+      if (emailInput) emailInput.value = pendingOtpEmail;
+      if (targetText) targetText.textContent = pendingOtpEmail || "your registered email";
+      if (resendBtn) {
+        resendBtn.textContent = editableEmail ? "Send / Resend Code" : "Resend Code";
+        resendBtn.disabled = false;
+      }
+      showSuccess(successMsg);
+      if ($("#otpCodeInput")) {
+        $("#otpCodeInput").value = "";
+        (editableEmail && !pendingOtpEmail ? emailInput : $("#otpCodeInput"))?.focus();
+      }
+    }
+
+    function exitOtpStep() {
+      showError("");
+      showSuccess("");
+      if (resendCooldownTimer) {
+        clearInterval(resendCooldownTimer);
+        resendCooldownTimer = null;
+      }
+      pendingOtpEmail = "";
+      pendingOtpPassword = "";
+      pendingOtpManualEmail = false;
+      if ($("#otpVerifyPanel")) $("#otpVerifyPanel").style.display = "none";
+      setAuthCardsVisible(true);
+    }
+
+    $("#openOtpVerifyBtn")?.addEventListener("click", () => {
+      const prefill = ($("#loginEmail")?.value || $("#signupEmail")?.value || "").trim();
+      enterOtpStep({
+        email: prefill,
+        editableEmail: true,
+        successMsg: prefill
+          ? `Click "Send / Resend Code" to receive a 6-digit OTP at ${prefill}, or enter a code you already received.`
+          : 'Enter your account email and click "Send / Resend Code" to receive a 6-digit Neon verification OTP.',
+      });
+    });
+
+    $("#otpBackBtn")?.addEventListener("click", exitOtpStep);
+
+    $("#otpResendBtn")?.addEventListener("click", async () => {
+      showError("");
+      showSuccess("");
+      const email = pendingOtpManualEmail
+        ? ($("#otpEmailInput")?.value || "").trim()
+        : pendingOtpEmail;
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        showError("Please enter a valid account email address first.");
+        return;
+      }
+      pendingOtpEmail = email;
+      if ($("#otpTargetEmailText")) $("#otpTargetEmailText").textContent = email;
+
+      const btn = $("#otpResendBtn");
+      const defaultLabel = pendingOtpManualEmail ? "Send / Resend Code" : "Resend Code";
+      btn.disabled = true;
+      btn.textContent = "Sending Code...";
+
+      const res = await S.authClient.emailOtp.sendVerificationOtp({
+        email,
+        type: "email-verification",
+      });
+      if (res.error) {
+        showError(res.error.message);
+        btn.disabled = false;
+        btn.textContent = defaultLabel;
+        return;
+      }
+      showSuccess(`6-digit verification code sent to ${email}. Check Inbox & Spam (expires in 5 minutes).`);
+      startResendCooldown(btn, defaultLabel);
+    });
+
+    $("#otpVerifyForm")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      showError("");
+      showSuccess("");
+
+      const email = (pendingOtpManualEmail ? $("#otpEmailInput")?.value : pendingOtpEmail || "").trim();
+      const otp = ($("#otpCodeInput")?.value || "").replace(/\s+/g, "");
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        showError("Please enter a valid email address.");
+        return;
+      }
+      if (!/^\d{4,8}$/.test(otp)) {
+        showError("Enter the numeric verification code from your email (6 digits).");
+        return;
+      }
+
+      const btn = $("#otpVerifySubmitBtn");
+      btn.disabled = true;
+      btn.textContent = "Verifying Code...";
+
+      const res = await S.authClient.emailOtp.verifyEmail({ email, otp });
+      if (res.error) {
+        showError(res.error.message);
+        btn.disabled = false;
+        btn.textContent = "Verify Code & Continue →";
+        return;
+      }
+
+      let sess = res.data?.token ? res.data : await S.fetchAuthSession();
+      if (!sess?.user && pendingOtpPassword) {
+        const signInRes = await S.authClient.signIn.email({ email, password: pendingOtpPassword });
+        if (signInRes.data?.user) {
+          sess = signInRes.data;
+        } else if (signInRes.error) {
+          showError(signInRes.error.message);
+          btn.disabled = false;
+          btn.textContent = "Verify Code & Continue →";
+          return;
+        }
+      }
+
+      if (S?.syncAuthHeaderUI) await S.syncAuthHeaderUI();
+      if (sess?.user) {
+        if (S?.showToast) S.showToast("Email verified! Welcome to Lavanya Creation.");
+        window.location.replace(nextUrl);
+        return;
+      }
+
+      exitOtpStep();
+      showSuccess("");
+      if (S?.showToast) S.showToast("Email verified! Please sign in to continue.");
+      const tabFirst = document.querySelector("#loginFormCard .auth-tabs .auth-tab-btn");
+      tabFirst?.click();
+      if ($("#loginEmail")) $("#loginEmail").value = email;
+      btn.disabled = false;
+      btn.textContent = "Verify Code & Continue →";
+    });
+
     // Email Sign In
     $("#loginEmailForm")?.addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -181,27 +388,43 @@
       btn.disabled = true;
       btn.textContent = "Signing In...";
 
-      try {
-        const resp = await fetch("/api/auth/sign-in/email", {
-          method: "POST",
-          credentials: "include",
-          headers: { "Content-Type": "application/json", Accept: "application/json" },
-          body: JSON.stringify({ email, password }),
-        });
-        const data = await resp.json().catch(() => null);
-        if (!resp.ok || !data?.user) {
-          showError(extractError(data, `Sign-in failed (HTTP ${resp.status}).`));
+      const res = await S.authClient.signIn.email({ email, password });
+      if (res.error) {
+        if (res.error.code === "EMAIL_NOT_VERIFIED" || res.status === 403) {
+          const otpRes = await S.authClient.emailOtp.sendVerificationOtp({
+            email,
+            type: "email-verification",
+          });
           btn.disabled = false;
           btn.textContent = "Sign In & Continue →";
+          enterOtpStep({
+            email,
+            password,
+            editableEmail: false,
+            successMsg: otpRes.error
+              ? ""
+              : `Your email must be verified first. A 6-digit code was sent to ${email}.`,
+          });
+          if (otpRes.error) {
+            showError(`${res.error.message} (${otpRes.error.message})`);
+          }
           return;
         }
-        if (S?.syncAuthHeaderUI) await S.syncAuthHeaderUI();
-        window.location.replace(nextUrl);
-      } catch (err) {
-        showError(`Network error contacting /api/auth/sign-in/email: ${err?.message || "unavailable"}`);
+        showError(res.error.message);
         btn.disabled = false;
         btn.textContent = "Sign In & Continue →";
+        return;
       }
+
+      if (!res.data?.user) {
+        showError("Sign-in succeeded without returning a user profile. Please try again.");
+        btn.disabled = false;
+        btn.textContent = "Sign In & Continue →";
+        return;
+      }
+
+      if (S?.syncAuthHeaderUI) await S.syncAuthHeaderUI();
+      window.location.replace(nextUrl);
     });
 
     // Email Sign Up
@@ -229,27 +452,38 @@
       btn.disabled = true;
       btn.textContent = "Creating Account...";
 
-      try {
-        const resp = await fetch("/api/auth/sign-up/email", {
-          method: "POST",
-          credentials: "include",
-          headers: { "Content-Type": "application/json", Accept: "application/json" },
-          body: JSON.stringify({ name, email, password }),
-        });
-        const data = await resp.json().catch(() => null);
-        if (!resp.ok || !data?.user) {
-          showError(extractError(data, `Account creation failed (HTTP ${resp.status}).`));
-          btn.disabled = false;
-          btn.textContent = "Create Account & Continue →";
-          return;
-        }
-        if (S?.syncAuthHeaderUI) await S.syncAuthHeaderUI();
-        window.location.replace(nextUrl);
-      } catch (err) {
-        showError(`Network error contacting /api/auth/sign-up/email: ${err?.message || "unavailable"}`);
+      const res = await S.authClient.signUp.email({ name, email, password });
+      if (res.error) {
+        showError(res.error.message);
         btn.disabled = false;
         btn.textContent = "Create Account & Continue →";
+        return;
       }
+      if (!res.data?.user) {
+        showError("Account creation did not return a user record. Please try again.");
+        btn.disabled = false;
+        btn.textContent = "Create Account & Continue →";
+        return;
+      }
+
+      // If Neon has Verify at Sign-up + Require Email Verification enabled, token is null
+      if (!res.data.token) {
+        const sess = S?.fetchAuthSession ? await S.fetchAuthSession() : null;
+        if (!sess?.user) {
+          btn.disabled = false;
+          btn.textContent = "Create Account & Continue →";
+          enterOtpStep({
+            email,
+            password,
+            editableEmail: false,
+            successMsg: `Account created! Enter the 6-digit verification code sent to ${email} to verify and continue.`,
+          });
+          return;
+        }
+      }
+
+      if (S?.syncAuthHeaderUI) await S.syncAuthHeaderUI();
+      window.location.replace(nextUrl);
     });
   }
 

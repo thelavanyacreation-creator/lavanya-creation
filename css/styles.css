@@ -5762,3 +5762,118 @@ button {
   align-items: center;
   gap: 8px;
 }
+
+
+/* OTP Email Verification & Status UI */
+.api-success-banner {
+  margin-bottom: 16px;
+  padding: 13px 16px;
+  border-radius: 12px;
+  background: rgba(27, 127, 75, 0.09);
+  border: 1px solid rgba(27, 127, 75, 0.35);
+  color: #145c37;
+  font-size: 13.5px;
+  line-height: 1.5;
+  font-weight: 600;
+}
+
+.otp-verify-box {
+  margin-top: 4px;
+}
+
+.otp-verify-head {
+  margin-bottom: 14px;
+}
+
+.otp-verify-head h2,
+.otp-verify-head h3 {
+  font-family: var(--font-serif);
+  font-size: 26px;
+  color: var(--plum-deep);
+  margin: 0 0 6px;
+}
+
+.otp-verify-head p {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--ink-secondary);
+  line-height: 1.55;
+}
+
+.otp-code-input {
+  text-align: center;
+  font-size: 24px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.35em;
+  font-family: var(--font-sans);
+}
+
+.otp-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.auth-inline-link-row {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-soft);
+  text-align: center;
+}
+
+.btn-link-muted {
+  background: none;
+  border: none;
+  padding: 4px 6px;
+  color: var(--plum);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-family: inherit;
+}
+
+.btn-link-muted:hover {
+  color: var(--plum-deep);
+}
+
+.btn-link-muted:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.email-verify-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  margin-top: 8px;
+}
+
+.email-verify-pill.verified {
+  background: rgba(27, 127, 75, 0.1);
+  color: #145c37;
+  border: 1px solid rgba(27, 127, 75, 0.25);
+}
+
+.email-verify-pill.unverified {
+  background: rgba(181, 102, 54, 0.12);
+  color: #8c481c;
+  border: 1px solid rgba(181, 102, 54, 0.28);
+}
+
+.account-verify-callout {
+  margin-top: 16px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: var(--ivory-warm);
+  border: 1px solid rgba(181, 102, 54, 0.24);
+}

@@ -10,6 +10,12 @@
   const $ = (sel) => document.querySelector(sel);
   const S = window.LavanyaStore;
 
+  let currentSignedInUser = null;
+  let acctPendingEmail = "";
+  let acctPendingPassword = "";
+  let acctPendingManualEmail = false;
+  let acctResendTimer = null;
+
   function showAuthError(msg) {
     const box = $("#authApiErrorBanner");
     if (!box) return;
@@ -20,6 +26,108 @@
     }
     box.style.display = "block";
     box.textContent = msg;
+  }
+
+  function showAuthSuccess(msg) {
+    const box = $("#authApiSuccessBanner");
+    if (!box) return;
+    if (!msg) {
+      box.style.display = "none";
+      box.textContent = "";
+      return;
+    }
+    box.style.display = "block";
+    box.textContent = msg;
+  }
+
+  function showDashBanner(id, msg) {
+    const box = $(id);
+    if (!box) return;
+    if (!msg) {
+      box.style.display = "none";
+      box.textContent = "";
+      return;
+    }
+    box.style.display = "block";
+    box.textContent = msg;
+  }
+
+  function setAcctFormsVisible(showForms) {
+    const card = $("#authFormsShell .auth-card");
+    const gBtn = $("#accountGoogleSignInBtn");
+    const divider = card?.querySelector(".auth-divider");
+    const tabs = card?.querySelector(".auth-tabs");
+    const hint = $("#acctVerifyHintRow");
+    if (gBtn) gBtn.style.display = showForms ? "flex" : "none";
+    if (divider) divider.style.display = showForms ? "flex" : "none";
+    if (tabs) tabs.style.display = showForms ? "grid" : "none";
+    if (hint) hint.style.display = showForms ? "block" : "none";
+    if (!showForms) {
+      if ($("#signInForm")) $("#signInForm").style.display = "none";
+      if ($("#signUpForm")) $("#signUpForm").style.display = "none";
+    } else {
+      const isSignUp = $("#tabSignUpBtn")?.classList.contains("active");
+      if ($("#signInForm")) $("#signInForm").style.display = isSignUp ? "none" : "block";
+      if ($("#signUpForm")) $("#signUpForm").style.display = isSignUp ? "block" : "none";
+    }
+  }
+
+  function startAcctCooldown(btn, defaultLabel = "Resend Code") {
+    if (!btn) return;
+    if (acctResendTimer) {
+      clearInterval(acctResendTimer);
+      acctResendTimer = null;
+    }
+    let secs = 30;
+    btn.disabled = true;
+    btn.textContent = `${defaultLabel} (${secs}s)`;
+    acctResendTimer = setInterval(() => {
+      secs -= 1;
+      if (secs <= 0) {
+        clearInterval(acctResendTimer);
+        acctResendTimer = null;
+        btn.disabled = false;
+        btn.textContent = defaultLabel;
+      } else {
+        btn.textContent = `${defaultLabel} (${secs}s)`;
+      }
+    }, 1000);
+  }
+
+  function enterAcctOtpStep({ email = "", password = "", successMsg = "", editableEmail = false }) {
+    showAuthError("");
+    acctPendingEmail = (email || "").trim();
+    acctPendingPassword = password || "";
+    acctPendingManualEmail = Boolean(editableEmail);
+    setAcctFormsVisible(false);
+
+    if ($("#acctOtpVerifyPanel")) $("#acctOtpVerifyPanel").style.display = "block";
+    if ($("#acctOtpEmailFieldWrap")) $("#acctOtpEmailFieldWrap").style.display = editableEmail ? "block" : "none";
+    if ($("#acctOtpEmailInput")) $("#acctOtpEmailInput").value = acctPendingEmail;
+    if ($("#acctOtpTargetEmailText")) $("#acctOtpTargetEmailText").textContent = acctPendingEmail || "your registered email";
+    if ($("#acctOtpResendBtn")) {
+      $("#acctOtpResendBtn").textContent = editableEmail ? "Send / Resend Code" : "Resend Code";
+      $("#acctOtpResendBtn").disabled = false;
+    }
+    showAuthSuccess(successMsg);
+    if ($("#acctOtpCodeInput")) {
+      $("#acctOtpCodeInput").value = "";
+      (editableEmail && !acctPendingEmail ? $("#acctOtpEmailInput") : $("#acctOtpCodeInput"))?.focus();
+    }
+  }
+
+  function exitAcctOtpStep() {
+    showAuthError("");
+    showAuthSuccess("");
+    if (acctResendTimer) {
+      clearInterval(acctResendTimer);
+      acctResendTimer = null;
+    }
+    acctPendingEmail = "";
+    acctPendingPassword = "";
+    acctPendingManualEmail = false;
+    if ($("#acctOtpVerifyPanel")) $("#acctOtpVerifyPanel").style.display = "none";
+    setAcctFormsVisible(true);
   }
 
   function extractErrorMessage(data, fallback) {
@@ -95,12 +203,28 @@
   }
 
   function renderSignedIn(user) {
+    currentSignedInUser = user;
     $("#authLoadingCard").style.display = "none";
     $("#authFormsShell").style.display = "none";
     $("#accountDashboardShell").style.display = "grid";
 
     $("#profileNameHeading").textContent = `Welcome, ${user.name || "Guest"}`;
     $("#profileEmailText").textContent = `${user.email || ""} • Account ID: ${user.id || ""}`;
+
+    const isVerified = Boolean(user.emailVerified);
+    const pillWrap = $("#profileEmailStatusPill");
+    if (pillWrap) {
+      pillWrap.innerHTML = isVerified
+        ? '<span class="email-verify-pill verified">✓ Email Address Verified</span>'
+        : '<span class="email-verify-pill unverified">! Email Not Verified Yet</span>';
+    }
+    const dashVerifyBox = $("#dashEmailVerifyBox");
+    if (dashVerifyBox) {
+      dashVerifyBox.style.display = isVerified ? "none" : "block";
+      if ($("#dashVerifyEmailLabel")) $("#dashVerifyEmailLabel").textContent = user.email || "";
+      showDashBanner("#dashVerifyErrorBanner", "");
+      showDashBanner("#dashVerifySuccessBanner", "");
+    }
     loadAccountOrders();
   }
 
@@ -148,8 +272,179 @@
       setActiveTab("signup");
     }
 
-    $("#tabSignInBtn")?.addEventListener("click", () => setActiveTab("signin"));
-    $("#tabSignUpBtn")?.addEventListener("click", () => setActiveTab("signup"));
+    $("#tabSignInBtn")?.addEventListener("click", () => {
+      exitAcctOtpStep();
+      setActiveTab("signin");
+    });
+    $("#tabSignUpBtn")?.addEventListener("click", () => {
+      exitAcctOtpStep();
+      setActiveTab("signup");
+    });
+
+    $("#acctOpenOtpVerifyBtn")?.addEventListener("click", () => {
+      const prefill = ($("#signInEmail")?.value || $("#signUpEmail")?.value || "").trim();
+      enterAcctOtpStep({
+        email: prefill,
+        editableEmail: true,
+        successMsg: prefill
+          ? `Click "Send / Resend Code" to receive a 6-digit OTP at ${prefill}, or enter a code you already received.`
+          : 'Enter your account email and click "Send / Resend Code" to receive a 6-digit Neon verification OTP.',
+      });
+    });
+
+    $("#acctOtpBackBtn")?.addEventListener("click", exitAcctOtpStep);
+
+    $("#acctOtpResendBtn")?.addEventListener("click", async () => {
+      showAuthError("");
+      showAuthSuccess("");
+      const email = acctPendingManualEmail
+        ? ($("#acctOtpEmailInput")?.value || "").trim()
+        : acctPendingEmail;
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        showAuthError("Please enter a valid account email address first.");
+        return;
+      }
+      acctPendingEmail = email;
+      if ($("#acctOtpTargetEmailText")) $("#acctOtpTargetEmailText").textContent = email;
+
+      const btn = $("#acctOtpResendBtn");
+      const defaultLabel = acctPendingManualEmail ? "Send / Resend Code" : "Resend Code";
+      btn.disabled = true;
+      btn.textContent = "Sending Code...";
+
+      const res = await S.authClient.emailOtp.sendVerificationOtp({
+        email,
+        type: "email-verification",
+      });
+      if (res.error) {
+        showAuthError(res.error.message);
+        btn.disabled = false;
+        btn.textContent = defaultLabel;
+        return;
+      }
+      showAuthSuccess(`6-digit verification code sent to ${email}. Check Inbox & Spam (expires in 5 minutes).`);
+      startAcctCooldown(btn, defaultLabel);
+    });
+
+    $("#acctOtpVerifyForm")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      showAuthError("");
+      showAuthSuccess("");
+      const email = (acctPendingManualEmail ? $("#acctOtpEmailInput")?.value : acctPendingEmail || "").trim();
+      const otp = ($("#acctOtpCodeInput")?.value || "").replace(/\s+/g, "");
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        showAuthError("Please enter a valid email address.");
+        return;
+      }
+      if (!/^\d{4,8}$/.test(otp)) {
+        showAuthError("Enter the numeric 6-digit verification code from your email.");
+        return;
+      }
+
+      const btn = $("#acctOtpVerifySubmitBtn");
+      btn.disabled = true;
+      btn.textContent = "Verifying Code...";
+
+      const res = await S.authClient.emailOtp.verifyEmail({ email, otp });
+      if (res.error) {
+        showAuthError(res.error.message);
+        btn.disabled = false;
+        btn.textContent = "Verify Code & Sign In →";
+        return;
+      }
+
+      let sess = res.data?.token ? res.data : await S.fetchAuthSession();
+      if (!sess?.user && acctPendingPassword) {
+        const signInRes = await S.authClient.signIn.email({ email, password: acctPendingPassword });
+        if (signInRes.data?.user) {
+          sess = signInRes.data;
+        } else if (signInRes.error) {
+          showAuthError(signInRes.error.message);
+          btn.disabled = false;
+          btn.textContent = "Verify Code & Sign In →";
+          return;
+        }
+      }
+
+      if (S?.syncAuthHeaderUI) await S.syncAuthHeaderUI();
+      if (sess?.user) {
+        if (S?.showToast) S.showToast("Email verified! Signed in.");
+        exitAcctOtpStep();
+        if (!redirectIfRequested()) renderSignedIn(sess.user);
+      } else {
+        exitAcctOtpStep();
+        setActiveTab("signin");
+        if ($("#signInEmail")) $("#signInEmail").value = email;
+        showAuthError("");
+        if (S?.showToast) S.showToast("Email verified! Please sign in now.");
+      }
+      btn.disabled = false;
+      btn.textContent = "Verify Code & Sign In →";
+    });
+
+    async function sendDashboardOtp(triggerBtn) {
+      if (!currentSignedInUser?.email) return;
+      showDashBanner("#dashVerifyErrorBanner", "");
+      showDashBanner("#dashVerifySuccessBanner", "");
+      const defaultLabel = triggerBtn?.id === "dashResendOtpBtn" ? "Resend Code" : "Send Verification Code";
+      triggerBtn.disabled = true;
+      triggerBtn.textContent = "Sending Code...";
+
+      const res = await S.authClient.emailOtp.sendVerificationOtp({
+        email: currentSignedInUser.email,
+        type: "email-verification",
+      });
+      if (res.error) {
+        showDashBanner("#dashVerifyErrorBanner", res.error.message);
+        triggerBtn.disabled = false;
+        triggerBtn.textContent = defaultLabel;
+        return;
+      }
+
+      if ($("#dashVerifyOtpForm")) $("#dashVerifyOtpForm").style.display = "block";
+      showDashBanner(
+        "#dashVerifySuccessBanner",
+        `6-digit verification code sent to ${currentSignedInUser.email}. Check Inbox & Spam (expires in 5 minutes).`
+      );
+      startAcctCooldown(triggerBtn, defaultLabel);
+      $("#dashOtpCodeInput")?.focus();
+    }
+
+    $("#dashSendOtpBtn")?.addEventListener("click", (e) => sendDashboardOtp(e.currentTarget));
+    $("#dashResendOtpBtn")?.addEventListener("click", (e) => sendDashboardOtp(e.currentTarget));
+
+    $("#dashVerifyOtpForm")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!currentSignedInUser?.email) return;
+      showDashBanner("#dashVerifyErrorBanner", "");
+      showDashBanner("#dashVerifySuccessBanner", "");
+      const otp = ($("#dashOtpCodeInput")?.value || "").replace(/\s+/g, "");
+      if (!/^\d{4,8}$/.test(otp)) {
+        showDashBanner("#dashVerifyErrorBanner", "Enter the numeric 6-digit verification code from your email.");
+        return;
+      }
+
+      const btn = $("#dashVerifyOtpSubmitBtn");
+      btn.disabled = true;
+      btn.textContent = "Verifying...";
+
+      const res = await S.authClient.emailOtp.verifyEmail({
+        email: currentSignedInUser.email,
+        otp,
+      });
+      btn.disabled = false;
+      btn.textContent = "Verify Code →";
+
+      if (res.error) {
+        showDashBanner("#dashVerifyErrorBanner", res.error.message);
+        return;
+      }
+
+      currentSignedInUser = res.data?.user || { ...currentSignedInUser, emailVerified: true };
+      if (S?.syncAuthHeaderUI) await S.syncAuthHeaderUI();
+      if (S?.showToast) S.showToast("Email address verified!");
+      renderSignedIn(currentSignedInUser);
+    });
 
     $("#accountGoogleSignInBtn")?.addEventListener("click", async () => {
       showAuthError("");
@@ -198,26 +493,40 @@
       btn.textContent = "Signing In via Neon Auth...";
 
       try {
-        const resp = await fetch("/api/auth/sign-in/email", {
-          method: "POST",
-          credentials: "include",
-          headers: { "Content-Type": "application/json", Accept: "application/json" },
-          body: JSON.stringify({ email, password }),
-        });
-        const data = await resp.json().catch(() => null);
+        const res = await S.authClient.signIn.email({ email, password });
+        if (res.error) {
+          if (res.error.code === "EMAIL_NOT_VERIFIED" || res.status === 403) {
+            const otpRes = await S.authClient.emailOtp.sendVerificationOtp({
+              email,
+              type: "email-verification",
+            });
+            enterAcctOtpStep({
+              email,
+              password,
+              editableEmail: false,
+              successMsg: otpRes.error
+                ? ""
+                : `Your email must be verified first. A 6-digit code was sent to ${email}.`,
+            });
+            if (otpRes.error) {
+              showAuthError(`${res.error.message} (${otpRes.error.message})`);
+            }
+            return;
+          }
+          showAuthError(res.error.message);
+          return;
+        }
 
-        if (!resp.ok || !data?.user) {
-          showAuthError(extractErrorMessage(data, `Sign-in failed (HTTP ${resp.status}).`));
+        if (!res.data?.user) {
+          showAuthError("Sign-in response missing user record.");
           return;
         }
 
         if (S?.syncAuthHeaderUI) await S.syncAuthHeaderUI();
-        if (S?.showToast) S.showToast(`Signed in as ${data.user.name || data.user.email}`);
+        if (S?.showToast) S.showToast(`Signed in as ${res.data.user.name || res.data.user.email}`);
         if (!redirectIfRequested()) {
-          renderSignedIn(data.user);
+          renderSignedIn(res.data.user);
         }
-      } catch (err) {
-        showAuthError(`API error contacting /api/auth/sign-in/email: ${err.message || "Worker offline"}`);
       } finally {
         btn.disabled = false;
         btn.textContent = "Sign In to Account →";
@@ -250,26 +559,34 @@
       btn.textContent = "Creating Account in Neon Auth...";
 
       try {
-        const resp = await fetch("/api/auth/sign-up/email", {
-          method: "POST",
-          credentials: "include",
-          headers: { "Content-Type": "application/json", Accept: "application/json" },
-          body: JSON.stringify({ name, email, password }),
-        });
-        const data = await resp.json().catch(() => null);
-
-        if (!resp.ok || !data?.user) {
-          showAuthError(extractErrorMessage(data, `Signup failed (HTTP ${resp.status}).`));
+        const res = await S.authClient.signUp.email({ name, email, password });
+        if (res.error) {
+          showAuthError(res.error.message);
+          return;
+        }
+        if (!res.data?.user) {
+          showAuthError("Signup response missing user record.");
           return;
         }
 
-        if (S?.syncAuthHeaderUI) await S.syncAuthHeaderUI();
-        if (S?.showToast) S.showToast(`Welcome, ${data.user.name || data.user.email}! Account created.`);
-        if (!redirectIfRequested()) {
-          renderSignedIn(data.user);
+        if (!res.data.token) {
+          const sess = S?.fetchAuthSession ? await S.fetchAuthSession() : null;
+          if (!sess?.user) {
+            enterAcctOtpStep({
+              email,
+              password,
+              editableEmail: false,
+              successMsg: `Account created! Enter the 6-digit verification code sent to ${email} to verify and continue.`,
+            });
+            return;
+          }
         }
-      } catch (err) {
-        showAuthError(`API error contacting /api/auth/sign-up/email: ${err.message || "Worker offline"}`);
+
+        if (S?.syncAuthHeaderUI) await S.syncAuthHeaderUI();
+        if (S?.showToast) S.showToast(`Welcome, ${res.data.user.name || res.data.user.email}! Account created.`);
+        if (!redirectIfRequested()) {
+          renderSignedIn(res.data.user);
+        }
       } finally {
         btn.disabled = false;
         btn.textContent = "Create Neon Account →";
