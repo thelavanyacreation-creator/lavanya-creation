@@ -190,7 +190,7 @@
     }
 
     function setAuthCardsVisible(showForms) {
-      const card = $("#loginFormCard .auth-card");
+      const card = $("#loginCardShell .auth-card");
       if (!card) return;
       const gBtn = $("#googleSignInBtn");
       const divider = card.querySelector(".auth-divider");
@@ -376,7 +376,7 @@
       exitOtpStep();
       showSuccess("");
       if (S?.showToast) S.showToast("Email verified! Please sign in to continue.");
-      const tabFirst = document.querySelector("#loginFormCard .auth-tabs .auth-tab-btn");
+      const tabFirst = document.querySelector("#loginCardShell .auth-tabs .auth-tab-btn");
       tabFirst?.click();
       if ($("#loginEmail")) $("#loginEmail").value = email;
       btn.disabled = false;
