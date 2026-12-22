@@ -5877,3 +5877,12 @@ button {
   background: var(--ivory-warm);
   border: 1px solid rgba(181, 102, 54, 0.24);
 }
+
+.razorpay-info-panel {
+  margin-top: 2px;
+  margin-bottom: 4px;
+  background: #fbf9f6;
+  border: 1.5px solid rgba(74, 18, 48, 0.22);
+  border-radius: var(--radius-md);
+  padding: 14px 16px;
+}

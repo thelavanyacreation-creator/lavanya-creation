@@ -133,9 +133,10 @@
     $("#receiptPaymentMode").textContent = order.paymentMethodLabel || order.paymentMethod;
     $("#receiptPaymentStatus").textContent = `✓ ${order.status || "Confirmed"}`;
 
-    if (order.utrNumber) {
+    const paymentRef = order.razorpayPaymentId || order.utrNumber;
+    if (paymentRef) {
       $("#receiptUtrRow").style.display = "flex";
-      $("#receiptUtrVal").textContent = order.utrNumber;
+      $("#receiptUtrVal").textContent = paymentRef;
     }
 
     $("#receiptItemsBody").innerHTML = (order.items || [])

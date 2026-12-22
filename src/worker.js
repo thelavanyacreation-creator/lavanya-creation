@@ -8,6 +8,9 @@
  *   POST /api/orders
  *   GET  /api/orders
  *   GET  /api/orders/:orderId
+ *   POST /api/payments/razorpay/create-order
+ *   POST /api/payments/razorpay/verify
+ *   POST /api/webhooks/razorpay
  *   *    /api/auth/*   (Proxied to Neon Managed Better Auth -> neon_auth schema)
  *   *    /*            (Served by Cloudflare Workers Static Assets)
  */
@@ -92,6 +95,9 @@ function mapOrderRow(row) {
     total: Number(row.total),
     paymentMethod: row.payment_method,
     paymentMethodLabel: row.payment_method_label,
+    paymentStatus: row.payment_status || "pending",
+    razorpayOrderId: row.razorpay_order_id || null,
+    razorpayPaymentId: row.razorpay_payment_id || null,
     utrNumber: row.utr_number || null,
     status: row.status,
     attribution: row.attribution || null,
@@ -324,23 +330,49 @@ async function requireVerifiedUser(request, env, reqUrl) {
   return { ok: true, user, session: authSession?.session || null };
 }
 
-async function handleCreateOrder(request, env, reqUrl) {
-  // Enforce compulsory Better Auth session + verified email server-side
-  const authCheck = await requireVerifiedUser(request, env, reqUrl);
-  if (!authCheck.ok) {
-    return authCheck.response;
+async function hmacSha256Hex(secret, message) {
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    "raw",
+    enc.encode(String(secret)),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+  const sigBuf = await crypto.subtle.sign("HMAC", key, enc.encode(String(message)));
+  return Array.from(new Uint8Array(sigBuf))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+function timingSafeEqualHex(a, b) {
+  const sa = String(a || "").trim().toLowerCase();
+  const sb = String(b || "").trim().toLowerCase();
+  if (!sa || sa.length !== sb.length) return false;
+  let diff = 0;
+  for (let i = 0; i < sa.length; i++) {
+    diff |= sa.charCodeAt(i) ^ sb.charCodeAt(i);
   }
-  const authUser = authCheck.user;
+  return diff === 0;
+}
+
+async function notifyPaidOrder(env, order) {
+  const notifyUrl = (env.ORDER_NOTIFY_WEBHOOK_URL || "").trim();
+  if (!notifyUrl) return;
+  try {
+    await fetch(notifyUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ event: "order.paid", order }),
+    });
+  } catch (err) {
+    console.warn("Order notification skipped:", err?.message || err);
+  }
+}
+
+async function prepareValidatedOrderData(body, authUser, sql, allowedMethods) {
   const userId = authUser.id;
   const authEmail = String(authUser.email || "").trim().toLowerCase();
-
-  let body;
-  try {
-    body = await request.json();
-  } catch {
-    return jsonResponse({ error: "Invalid JSON request body." }, 400);
-  }
-
   const cust = body.customer || {};
   const name = String(cust.name || body.fullName || authUser.name || "").trim();
   const phone = String(cust.phone || body.phone || "").trim().replace(/\D/g, "");
@@ -351,22 +383,22 @@ async function handleCreateOrder(request, env, reqUrl) {
   const pincode = String(cust.pincode || body.pincode || "").trim().replace(/\D/g, "");
   const city = String(cust.city || body.city || "").trim();
   const state = String(cust.state || body.state || "").trim();
-  const paymentMethod = body.paymentMethod === "cod" ? "cod" : body.paymentMethod === "upi" ? "upi" : "";
+  const requestedMethod = String(body.paymentMethod || "").trim().toLowerCase();
+  const paymentMethod = allowedMethods.includes(requestedMethod) ? requestedMethod : "";
   const utrNumber = paymentMethod === "upi" && body.utrNumber ? String(body.utrNumber).trim() : null;
   const giftWrap = Boolean(body.giftWrap);
   const giftMessage = String(body.giftMessage || "").trim().slice(0, 500);
   const rawItems = Array.isArray(body.items) ? body.items : [];
 
-  if (name.length < 2) return jsonResponse({ error: "Full name is required (min 2 letters)." }, 400);
-  if (!/^[6-9]\d{9}$/.test(phone)) return jsonResponse({ error: "Valid 10-digit Indian mobile number is required." }, 400);
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return jsonResponse({ error: "Valid email address is required." }, 400);
-  if (address.length < 5) return jsonResponse({ error: "Complete street address is required." }, 400);
-  if (!/^\d{6}$/.test(pincode)) return jsonResponse({ error: "Valid 6-digit Indian PIN code is required." }, 400);
-  if (city.length < 2 || !state) return jsonResponse({ error: "City and State are required." }, 400);
-  if (!paymentMethod) return jsonResponse({ error: "Payment method must be 'upi' or 'cod'." }, 400);
-  if (rawItems.length === 0) return jsonResponse({ error: "Cart cannot be empty." }, 400);
+  if (name.length < 2) return { errorResponse: jsonResponse({ error: "Full name is required (min 2 letters)." }, 400) };
+  if (!/^[6-9]\d{9}$/.test(phone)) return { errorResponse: jsonResponse({ error: "Valid 10-digit Indian mobile number is required." }, 400) };
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { errorResponse: jsonResponse({ error: "Valid email address is required." }, 400) };
+  if (address.length < 5) return { errorResponse: jsonResponse({ error: "Complete street address is required." }, 400) };
+  if (!/^\d{6}$/.test(pincode)) return { errorResponse: jsonResponse({ error: "Valid 6-digit Indian PIN code is required." }, 400) };
+  if (city.length < 2 || !state) return { errorResponse: jsonResponse({ error: "City and State are required." }, 400) };
+  if (!paymentMethod) return { errorResponse: jsonResponse({ error: `Payment method must be one of: ${allowedMethods.join(", ")}.` }, 400) };
+  if (rawItems.length === 0) return { errorResponse: jsonResponse({ error: "Cart cannot be empty." }, 400) };
 
-  const sql = getSql(env);
   const dbProductRows = await sql`SELECT * FROM public.products`;
   const catalogById = new Map(dbProductRows.map((r) => [r.id, r]));
 
@@ -392,14 +424,14 @@ async function handleCreateOrder(request, env, reqUrl) {
           .filter(Boolean);
       }
       if (bundleIds.length < GIFT_BOX_SIZE) {
-        return jsonResponse({ error: "Custom Gift Box requires at least 3 valid products." }, 400);
+        return { errorResponse: jsonResponse({ error: "Custom Gift Box requires at least 3 valid products." }, 400) };
       }
 
       const picks = [];
       for (const bid of bundleIds) {
         const prod = catalogById.get(bid);
         if (!prod || !prod.in_stock) {
-          return jsonResponse({ error: `Gift box item '${bid}' is unavailable.` }, 400);
+          return { errorResponse: jsonResponse({ error: `Gift box item '${bid}' is unavailable.` }, 400) };
         }
         picks.push(prod);
       }
@@ -433,10 +465,10 @@ async function handleCreateOrder(request, env, reqUrl) {
 
     const prod = catalogById.get(keyOrId);
     if (!prod) {
-      return jsonResponse({ error: `Unknown product '${keyOrId}'.` }, 400);
+      return { errorResponse: jsonResponse({ error: `Unknown product '${keyOrId}'.` }, 400) };
     }
     if (!prod.in_stock) {
-      return jsonResponse({ error: `Product '${prod.name}' is currently out of stock.` }, 400);
+      return { errorResponse: jsonResponse({ error: `Product '${prod.name}' is currently out of stock.` }, 400) };
     }
 
     const unitPrice = Number(prod.price);
@@ -482,15 +514,6 @@ async function handleCreateOrder(request, env, reqUrl) {
   const shippingFee = 0;
   const total = Math.max(0, netMerchSubtotal - couponDiscount + giftWrapFee);
 
-  const isUpi = paymentMethod === "upi";
-  const paymentMethodLabel = isUpi ? "Pay via UPI (Instant QR / UPI App)" : "Cash on Delivery (COD)";
-  const status = isUpi
-    ? utrNumber
-      ? "Paid via UPI (UTR Submitted)"
-      : "Confirmed (UPI Selected)"
-    : "Confirmed (Cash on Delivery)";
-
-  // Generate collision-free Order ID
   let orderId = generateOrderId();
   for (let attempt = 0; attempt < 5; attempt++) {
     const exists = await sql`SELECT 1 FROM public.orders WHERE order_id = ${orderId} LIMIT 1`;
@@ -498,8 +521,40 @@ async function handleCreateOrder(request, env, reqUrl) {
     orderId = `LC-2026-${Math.floor(1000 + Math.random() * 9000)}-${attempt + 1}`;
   }
 
-  const attributionJson = body.attribution ? JSON.stringify(body.attribution) : null;
-  const itemsJson = JSON.stringify(normalizedItems);
+  return {
+    orderData: {
+      orderId,
+      userId,
+      userEmail,
+      gstNumber: String(body.gstNumber || ""),
+      name,
+      phone,
+      email,
+      address,
+      landmark,
+      city,
+      state,
+      pincode,
+      normalizedItems,
+      saleTotal,
+      autoBundleDiscount,
+      bundleDiscountTotal,
+      couponDiscount,
+      couponCode: validCoupon ? validCoupon.code : null,
+      giftWrapFee,
+      giftMessage,
+      shippingFee,
+      total,
+      paymentMethod,
+      utrNumber,
+      attribution: body.attribution || null,
+    },
+  };
+}
+
+async function insertOrderTransaction(sql, orderData, paymentMeta) {
+  const attributionJson = orderData.attribution ? JSON.stringify(orderData.attribution) : null;
+  const itemsJson = JSON.stringify(orderData.normalizedItems);
 
   const txResults = await sql.transaction((txn) => [
     txn`
@@ -510,27 +565,27 @@ async function handleCreateOrder(request, env, reqUrl) {
         items, subtotal, auto_bundle_discount, bundle_discount_total,
         coupon_discount, coupon_code, gift_wrap_fee, gift_message,
         shipping_fee, total, payment_method, payment_method_label,
-        utr_number, status, attribution
+        payment_status, razorpay_order_id, utr_number, status, attribution
       )
       VALUES (
-        ${orderId}, ${userId}, ${userEmail}, ${"Urban Store"}, ${String(body.gstNumber || "")},
-        ${name}, ${phone}, ${email},
-        ${address}, ${landmark}, ${city}, ${state}, ${pincode},
-        ${itemsJson}::jsonb, ${saleTotal}, ${autoBundleDiscount}, ${bundleDiscountTotal},
-        ${couponDiscount}, ${validCoupon ? validCoupon.code : null}, ${giftWrapFee}, ${giftMessage},
-        ${shippingFee}, ${total}, ${paymentMethod}, ${paymentMethodLabel},
-        ${utrNumber}, ${status}, ${attributionJson}::jsonb
+        ${orderData.orderId}, ${orderData.userId}, ${orderData.userEmail}, ${"Urban Store"}, ${orderData.gstNumber},
+        ${orderData.name}, ${orderData.phone}, ${orderData.email},
+        ${orderData.address}, ${orderData.landmark}, ${orderData.city}, ${orderData.state}, ${orderData.pincode},
+        ${itemsJson}::jsonb, ${orderData.saleTotal}, ${orderData.autoBundleDiscount}, ${orderData.bundleDiscountTotal},
+        ${orderData.couponDiscount}, ${orderData.couponCode}, ${orderData.giftWrapFee}, ${orderData.giftMessage},
+        ${orderData.shippingFee}, ${orderData.total}, ${paymentMeta.paymentMethod}, ${paymentMeta.paymentMethodLabel},
+        ${paymentMeta.paymentStatus}, ${paymentMeta.razorpayOrderId || null}, ${paymentMeta.utrNumber || null}, ${paymentMeta.status}, ${attributionJson}::jsonb
       )
       RETURNING *
     `,
-    ...normalizedItems.map((it) =>
+    ...orderData.normalizedItems.map((it) =>
       txn`
         INSERT INTO public.order_items (
           order_id, product_id, product_name, pack_info,
           unit_price, qty, line_total, is_gift_box, metadata
         )
         VALUES (
-          ${orderId}, ${it.productId}, ${it.name}, ${it.packInfo},
+          ${orderData.orderId}, ${it.productId}, ${it.name}, ${it.packInfo},
           ${it.price}, ${it.qty}, ${it.price * it.qty}, ${it.isGiftBox},
           ${it.bundleItemIds ? JSON.stringify({ bundleItemIds: it.bundleItemIds }) : null}::jsonb
         )
@@ -538,8 +593,274 @@ async function handleCreateOrder(request, env, reqUrl) {
     ),
   ]);
 
-  const savedOrderRow = txResults[0][0];
+  return txResults[0][0];
+}
+
+async function handleCreateOrder(request, env, reqUrl) {
+  // Enforce compulsory Better Auth session + verified email server-side
+  const authCheck = await requireVerifiedUser(request, env, reqUrl);
+  if (!authCheck.ok) {
+    return authCheck.response;
+  }
+
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return jsonResponse({ error: "Invalid JSON request body." }, 400);
+  }
+
+  const sql = getSql(env);
+  const { orderData, errorResponse } = await prepareValidatedOrderData(body, authCheck.user, sql, ["cod", "upi"]);
+  if (errorResponse) return errorResponse;
+
+  const isUpi = orderData.paymentMethod === "upi";
+  const paymentMethodLabel = isUpi ? "Pay via Store UPI QR (Instant QR / UPI App)" : "Cash on Delivery (COD)";
+  const paymentStatus = isUpi ? (orderData.utrNumber ? "upi_submitted" : "pending") : "cod_pending";
+  const status = isUpi
+    ? orderData.utrNumber
+      ? "Paid via UPI (UTR Submitted)"
+      : "Confirmed (UPI Selected)"
+    : "Confirmed (Cash on Delivery)";
+
+  const savedOrderRow = await insertOrderTransaction(sql, orderData, {
+    paymentMethod: orderData.paymentMethod,
+    paymentMethodLabel,
+    paymentStatus,
+    razorpayOrderId: null,
+    utrNumber: orderData.utrNumber,
+    status,
+  });
+
   return jsonResponse({ ok: true, order: mapOrderRow(savedOrderRow) }, 201);
+}
+
+async function handleRazorpayCreateOrder(request, env, reqUrl) {
+  const authCheck = await requireVerifiedUser(request, env, reqUrl);
+  if (!authCheck.ok) {
+    return authCheck.response;
+  }
+
+  const keyId = (env.RAZORPAY_KEY_ID || "").trim();
+  const keySecret = (env.RAZORPAY_KEY_SECRET || "").trim();
+  if (!keyId || !keySecret) {
+    return jsonResponse({ error: "Online payments are not configured yet on the server." }, 500);
+  }
+
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return jsonResponse({ error: "Invalid JSON request body." }, 400);
+  }
+
+  const sql = getSql(env);
+  const { orderData, errorResponse } = await prepareValidatedOrderData(
+    { ...body, paymentMethod: "razorpay" },
+    authCheck.user,
+    sql,
+    ["razorpay"]
+  );
+  if (errorResponse) return errorResponse;
+
+  const amountPaise = Math.round(Number(orderData.total) * 100);
+  if (!Number.isFinite(amountPaise) || amountPaise < 100) {
+    return jsonResponse({ error: "Minimum payable amount for online payment is ₹1." }, 400);
+  }
+
+  const rzpResp = await fetch("https://api.razorpay.com/v1/orders", {
+    method: "POST",
+    headers: {
+      Authorization: `Basic ${btoa(`${keyId}:${keySecret}`)}`,
+      "Content-Type": "application/json",
+      Accept: "application/json",
+    },
+    body: JSON.stringify({
+      amount: amountPaise,
+      currency: "INR",
+      receipt: orderData.orderId,
+      notes: {
+        local_order_id: orderData.orderId,
+        brand: "Lavanya Creation",
+        billing_entity: "Urban Store",
+        customer_email: orderData.email,
+        customer_phone: orderData.phone,
+      },
+    }),
+  });
+
+  const rzpData = await rzpResp.json().catch(() => null);
+  if (!rzpResp.ok || !rzpData?.id) {
+    return jsonResponse(
+      {
+        error: rzpData?.error?.description || `Razorpay order creation failed (HTTP ${rzpResp.status}).`,
+        code: rzpData?.error?.code || "RAZORPAY_ORDER_FAILED",
+      },
+      502
+    );
+  }
+
+  await insertOrderTransaction(sql, orderData, {
+    paymentMethod: "razorpay",
+    paymentMethodLabel: "Pay Online via Razorpay (UPI / Cards / Netbanking)",
+    paymentStatus: "pending",
+    razorpayOrderId: rzpData.id,
+    utrNumber: null,
+    status: "Payment Pending",
+  });
+
+  return jsonResponse(
+    {
+      ok: true,
+      razorpayOrderId: rzpData.id,
+      amount: amountPaise,
+      currency: "INR",
+      keyId,
+      localOrderId: orderData.orderId,
+      total: orderData.total,
+    },
+    201
+  );
+}
+
+async function handleRazorpayVerify(request, env, reqUrl) {
+  const authCheck = await requireVerifiedUser(request, env, reqUrl);
+  if (!authCheck.ok) {
+    return authCheck.response;
+  }
+
+  const keySecret = (env.RAZORPAY_KEY_SECRET || "").trim();
+  if (!keySecret) {
+    return jsonResponse({ error: "Payment verification secret is not configured." }, 500);
+  }
+
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return jsonResponse({ error: "Invalid JSON request body." }, 400);
+  }
+
+  const razorpayOrderId = String(body.razorpay_order_id || body.razorpayOrderId || "").trim();
+  const razorpayPaymentId = String(body.razorpay_payment_id || body.razorpayPaymentId || "").trim();
+  const razorpaySignature = String(body.razorpay_signature || body.razorpaySignature || "").trim();
+  const localOrderId = String(body.localOrderId || body.orderId || "").trim().toUpperCase();
+
+  if (!razorpayOrderId || !razorpayPaymentId || !razorpaySignature) {
+    return jsonResponse({ error: "Missing Razorpay payment verification fields." }, 400);
+  }
+
+  const sql = getSql(env);
+  const rows = localOrderId
+    ? await sql`
+        SELECT * FROM public.orders
+        WHERE razorpay_order_id = ${razorpayOrderId}
+          AND UPPER(order_id) = ${localOrderId}
+          AND user_id = ${authCheck.user.id}
+        LIMIT 1
+      `
+    : await sql`
+        SELECT * FROM public.orders
+        WHERE razorpay_order_id = ${razorpayOrderId}
+          AND user_id = ${authCheck.user.id}
+        LIMIT 1
+      `;
+
+  if (rows.length === 0) {
+    return jsonResponse({ error: "Matching pending order was not found for this account." }, 404);
+  }
+
+  const orderRow = rows[0];
+  const expectedSig = await hmacSha256Hex(keySecret, `${razorpayOrderId}|${razorpayPaymentId}`);
+  const isValid = timingSafeEqualHex(expectedSig, razorpaySignature);
+
+  if (!isValid) {
+    await sql`
+      UPDATE public.orders
+      SET payment_status = 'failed',
+          status = 'Payment Verification Failed',
+          updated_at = NOW()
+      WHERE id = ${orderRow.id}
+        AND payment_status <> 'paid'
+    `;
+    return jsonResponse(
+      { ok: false, error: "Invalid Razorpay payment signature.", code: "INVALID_SIGNATURE" },
+      400
+    );
+  }
+
+  const updated = await sql`
+    UPDATE public.orders
+    SET payment_status = 'paid',
+        razorpay_payment_id = ${razorpayPaymentId},
+        razorpay_signature = ${razorpaySignature},
+        status = 'Paid via Razorpay',
+        updated_at = NOW()
+    WHERE id = ${orderRow.id}
+    RETURNING *
+  `;
+
+  const mappedOrder = mapOrderRow(updated[0]);
+  await notifyPaidOrder(env, mappedOrder);
+  return jsonResponse({ ok: true, verified: true, order: mappedOrder });
+}
+
+async function handleRazorpayWebhook(request, env) {
+  const webhookSecret = (env.RAZORPAY_WEBHOOK_SECRET || "").trim();
+  if (!webhookSecret) {
+    return jsonResponse({ error: "RAZORPAY_WEBHOOK_SECRET is not configured on Worker." }, 503);
+  }
+
+  const rawBody = await request.text();
+  const sigHeader = request.headers.get("X-Razorpay-Signature") || request.headers.get("x-razorpay-signature") || "";
+  const expected = await hmacSha256Hex(webhookSecret, rawBody);
+
+  if (!timingSafeEqualHex(expected, sigHeader)) {
+    return jsonResponse({ ok: false, error: "Invalid Razorpay webhook signature." }, 400);
+  }
+
+  let payload;
+  try {
+    payload = JSON.parse(rawBody);
+  } catch {
+    return jsonResponse({ error: "Malformed webhook JSON payload." }, 400);
+  }
+
+  const event = String(payload?.event || "").trim();
+  const rzpOrderId = String(
+    payload?.payload?.payment?.entity?.order_id ||
+      payload?.payload?.order?.entity?.id ||
+      ""
+  ).trim();
+  const rzpPaymentId = String(payload?.payload?.payment?.entity?.id || "").trim() || null;
+
+  if (rzpOrderId && (event === "payment.captured" || event === "order.paid")) {
+    const sql = getSql(env);
+    const updated = await sql`
+      UPDATE public.orders
+      SET payment_status = 'paid',
+          razorpay_payment_id = COALESCE(${rzpPaymentId}, razorpay_payment_id),
+          status = 'Paid via Razorpay',
+          updated_at = NOW()
+      WHERE razorpay_order_id = ${rzpOrderId}
+      RETURNING *
+    `;
+    if (updated.length > 0) {
+      await notifyPaidOrder(env, mapOrderRow(updated[0]));
+    }
+  } else if (rzpOrderId && event === "payment.failed") {
+    const sql = getSql(env);
+    await sql`
+      UPDATE public.orders
+      SET payment_status = 'failed',
+          status = 'Payment Failed',
+          updated_at = NOW()
+      WHERE razorpay_order_id = ${rzpOrderId}
+        AND payment_status <> 'paid'
+    `;
+  }
+
+  return jsonResponse({ ok: true, received: true, event });
 }
 
 async function handleGetOrderById(request, env, reqUrl, rawOrderId) {
@@ -615,6 +936,18 @@ export default {
       if (pathname.startsWith("/api/products/") && request.method === "GET") {
         const id = decodeURIComponent(pathname.slice("/api/products/".length)).trim();
         return await handleGetProducts(env, reqUrl, id);
+      }
+
+      if (pathname === "/api/payments/razorpay/create-order" && request.method === "POST") {
+        return await handleRazorpayCreateOrder(request, env, reqUrl);
+      }
+
+      if (pathname === "/api/payments/razorpay/verify" && request.method === "POST") {
+        return await handleRazorpayVerify(request, env, reqUrl);
+      }
+
+      if (pathname === "/api/webhooks/razorpay" && request.method === "POST") {
+        return await handleRazorpayWebhook(request, env);
       }
 
       if (pathname === "/api/orders" && request.method === "POST") {

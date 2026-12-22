@@ -16,7 +16,7 @@
   const S = window.LavanyaStore;
 
   const checkoutState = {
-    paymentMethod: "upi", // 'upi' | 'cod'
+    paymentMethod: "razorpay", // 'razorpay' | 'upi' | 'cod'
   };
 
   function getCart() {
@@ -36,10 +36,13 @@
     if (!btn) return;
     if (btn.disabled) return;
     const amt = formatINR(grandTotal);
-    btn.textContent =
-      checkoutState.paymentMethod === "cod"
-        ? `Place Cash on Delivery Order • ${amt}`
-        : `Place Order • ${amt}`;
+    if (checkoutState.paymentMethod === "razorpay") {
+      btn.textContent = `Pay Online • ${amt}`;
+    } else if (checkoutState.paymentMethod === "cod") {
+      btn.textContent = `Place Cash on Delivery Order • ${amt}`;
+    } else {
+      btn.textContent = `Place UPI Order • ${amt}`;
+    }
   }
 
   function showApiError(msg) {
@@ -164,6 +167,7 @@
   function setupPaymentMethodTabs() {
     const radios = $$('input[name="paymentMethod"]');
     const upiPanel = $("#upiDynamicPanel");
+    const rzpPanel = $("#razorpayOnlinePanel");
 
     function updateMethodView(selected) {
       checkoutState.paymentMethod = selected;
@@ -171,6 +175,9 @@
         const inp = label.querySelector('input[name="paymentMethod"]');
         label.classList.toggle("active", Boolean(inp && inp.value === selected));
       });
+      if (rzpPanel) {
+        rzpPanel.style.display = selected === "razorpay" ? "block" : "none";
+      }
       if (upiPanel) {
         upiPanel.style.display = selected === "upi" ? "block" : "none";
       }
@@ -189,7 +196,8 @@
       }
     });
 
-    updateMethodView("upi");
+    const checkedRadio = radios.find((r) => r.checked);
+    updateMethodView(checkedRadio ? checkedRadio.value : "razorpay");
   }
 
   function setupCouponHandlers() {
@@ -284,6 +292,143 @@
       } catch {}
 
       const submitBtn = $("#placeOrderBtn");
+      const orderPayload = {
+        customer: { name: fullName, phone, email, address, landmark, pincode, city, state },
+        items: cart,
+        couponCode: appliedCoupon ? appliedCoupon.code : null,
+        giftWrap: Boolean(m.wrapSelected),
+        giftMessage: giftNote || "",
+        paymentMethod: checkoutState.paymentMethod,
+        utrNumber: checkoutState.paymentMethod === "upi" && utr ? utr : null,
+        gstNumber: cfg.GST_NUMBER || "",
+        attribution,
+      };
+
+      function resetBtn() {
+        submitBtn.disabled = false;
+        updatePayButtonLabel(m.grandTotal);
+      }
+
+      function finalizeOrderSuccess(savedOrder) {
+        S.saveCart([]);
+        S.setGiftWrapSelected(false);
+        S.setGiftMessage("");
+        S.setAppliedCoupon(null);
+        if (window.fbq) {
+          window.fbq("track", "Purchase", { value: savedOrder.total, currency: "INR" });
+        }
+        window.location.href = `order-confirmed.html?orderId=${encodeURIComponent(savedOrder.orderId)}`;
+      }
+
+      if (checkoutState.paymentMethod === "razorpay") {
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Opening Razorpay Checkout...";
+
+        try {
+          if (typeof window.Razorpay !== "function") {
+            throw new Error("Razorpay checkout script failed to load. Check your connection or disable ad blockers and retry.");
+          }
+
+          const createResp = await fetch("/api/payments/razorpay/create-order", {
+            method: "POST",
+            credentials: "include",
+            headers: { "Content-Type": "application/json", Accept: "application/json" },
+            body: JSON.stringify(orderPayload),
+          });
+          const createData = await createResp.json().catch(() => null);
+
+          if (createResp.status === 401) {
+            showToast("Your login session expired. Sign in to complete checkout — your cart is saved!");
+            window.location.replace("/login?next=/checkout");
+            return;
+          }
+          if (createResp.status === 403 && createData?.code === "EMAIL_NOT_VERIFIED") {
+            showToast("Please verify your email with the 6-digit OTP first — your cart stays saved!");
+            window.location.replace("/login?verify=email&next=/checkout");
+            return;
+          }
+          if (!createResp.ok || !createData?.razorpayOrderId || !createData?.keyId) {
+            const errMsg = createData?.error || createData?.message || `Could not start online payment (HTTP ${createResp.status}).`;
+            showApiError(errMsg);
+            showToast(errMsg);
+            resetBtn();
+            return;
+          }
+
+          const rzpOptions = {
+            key: createData.keyId,
+            amount: createData.amount,
+            currency: createData.currency || "INR",
+            name: cfg.STORE_NAME || "Lavanya Creation",
+            description: `Order #${createData.localOrderId} • Billed by ${cfg.LEGAL_ENTITY || "Urban Store"}`,
+            image: `${window.location.origin}/images/logo-sm.webp`,
+            order_id: createData.razorpayOrderId,
+            prefill: {
+              name: fullName,
+              email,
+              contact: `+91${phone}`,
+            },
+            notes: {
+              local_order_id: createData.localOrderId,
+              billing_entity: cfg.LEGAL_ENTITY || "Urban Store",
+            },
+            theme: { color: "#4A1230" },
+            modal: {
+              ondismiss: () => {
+                showToast("Payment cancelled. Your shopping bag is still intact.");
+                resetBtn();
+              },
+            },
+            handler: async (response) => {
+              submitBtn.disabled = true;
+              submitBtn.textContent = "Verifying Payment...";
+              try {
+                const verifyResp = await fetch("/api/payments/razorpay/verify", {
+                  method: "POST",
+                  credentials: "include",
+                  headers: { "Content-Type": "application/json", Accept: "application/json" },
+                  body: JSON.stringify({
+                    razorpay_order_id: response.razorpay_order_id,
+                    razorpay_payment_id: response.razorpay_payment_id,
+                    razorpay_signature: response.razorpay_signature,
+                    localOrderId: createData.localOrderId,
+                  }),
+                });
+                const verifyData = await verifyResp.json().catch(() => null);
+                if (!verifyResp.ok || !verifyData?.verified || !verifyData?.order) {
+                  const errMsg = verifyData?.error || "Payment verification failed. Contact Lavanya Creation if debited.";
+                  showApiError(errMsg);
+                  showToast(errMsg);
+                  resetBtn();
+                  return;
+                }
+                finalizeOrderSuccess(verifyData.order);
+              } catch (verr) {
+                const errMsg = `Could not verify payment (${verr?.message || "network error"}). Please contact Lavanya Creation support.`;
+                showApiError(errMsg);
+                showToast(errMsg);
+                resetBtn();
+              }
+            },
+          };
+
+          const rzpInstance = new window.Razorpay(rzpOptions);
+          rzpInstance.on("payment.failed", (resp) => {
+            const failMsg = resp?.error?.description || "Payment was not completed. Your cart items are still saved.";
+            showApiError(failMsg);
+            showToast(failMsg);
+            resetBtn();
+          });
+          rzpInstance.open();
+        } catch (err) {
+          const errMsg = err?.message || "Unable to open Razorpay checkout right now.";
+          showApiError(errMsg);
+          showToast(errMsg);
+          resetBtn();
+        }
+        return;
+      }
+
       submitBtn.disabled = true;
       submitBtn.textContent = "Placing Your Order...";
 
@@ -292,17 +437,7 @@
           method: "POST",
           credentials: "include",
           headers: { "Content-Type": "application/json", Accept: "application/json" },
-          body: JSON.stringify({
-            customer: { name: fullName, phone, email, address, landmark, pincode, city, state },
-            items: cart,
-            couponCode: appliedCoupon ? appliedCoupon.code : null,
-            giftWrap: Boolean(m.wrapSelected),
-            giftMessage: giftNote || "",
-            paymentMethod: checkoutState.paymentMethod,
-            utrNumber: checkoutState.paymentMethod === "upi" && utr ? utr : null,
-            gstNumber: cfg.GST_NUMBER || "",
-            attribution,
-          }),
+          body: JSON.stringify(orderPayload),
         });
 
         const data = await resp.json().catch(() => null);
@@ -320,28 +455,16 @@
           const errMsg = data?.error || data?.message || `Server returned HTTP ${resp.status}. Order was NOT placed.`;
           showApiError(errMsg);
           showToast(errMsg);
-          submitBtn.disabled = false;
-          updatePayButtonLabel(m.grandTotal);
+          resetBtn();
           return;
         }
 
-        const savedOrder = data.order;
-        S.saveCart([]);
-        S.setGiftWrapSelected(false);
-        S.setGiftMessage("");
-        S.setAppliedCoupon(null);
-
-        if (window.fbq) {
-          window.fbq("track", "Purchase", { value: savedOrder.total, currency: "INR" });
-        }
-
-        window.location.href = `order-confirmed.html?orderId=${encodeURIComponent(savedOrder.orderId)}`;
+        finalizeOrderSuccess(data.order);
       } catch (err) {
         const errMsg = `Unable to complete your order right now (${err?.message || "network error"}). Please try again.`;
         showApiError(errMsg);
         showToast("Checkout is temporarily unavailable. Please retry in a moment.");
-        submitBtn.disabled = false;
-        updatePayButtonLabel(m.grandTotal);
+        resetBtn();
       }
     });
   }
